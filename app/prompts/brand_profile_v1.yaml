@@ -1,0 +1,82 @@
+# Javara brand profile for the caption generator prompt.
+#
+# Each point carries its source. Source labels:
+#   [Use Case]       Javara x Dicoding use-case document (interview 20 Oct 2026)
+#   [Publik]         public media articles/profiles 2014-2021 (list in javara-brand-profile.md §9)
+#   [IG]             analysis of 12 Instagram posts, accessed 16 Nov 2026
+#                    (list in javara-caption-analysis-fewshot.md §1 & §8; 3 from @javaraindonesia,
+#                    9 collab posts from partner accounts shown on Javara's grid)
+#   [Kesimpulan Tim] team interpretation, not an official Javara guideline
+#
+# points come from secondary sources.
+
+version: brand_profile_v1
+
+values:
+  - text: "Mengangkat keanekaragaman pangan lokal Indonesia, termasuk pangan yang nyaris terlupakan"
+    source: "[Publik] javara-brand-profile.md §2 Nilai inti 1"
+  - text: "Memberdayakan petani kecil dan masyarakat adat"
+    source: "[Publik] javara-brand-profile.md §2 Nilai inti 2"
+  - text: "Bahan bersumber langsung dari produsen, jelas asal daerahnya, dan dapat ditelusuri"
+    source: "[Publik] javara-brand-profile.md §2 Nilai inti 3"
+  - text: "Menceritakan asal-usul bahan: daerah, petani, dan budaya di baliknya"
+    source: "[Publik] javara-brand-profile.md §2 Nilai inti 5"
+  - text: "Javara Culture di Kemang adalah ruang untuk berbelanja, menikmati pangan, dan belajar (shop, eat, and learn)"
+    source: "[Use Case] + [Publik] javara-brand-profile.md §4 Konsep"
+
+tone:
+  - text: "Hangat, mengundang, dan merayakan pangan serta budaya lokal"
+    source: "[IG] javara-caption-analysis-fewshot.md §2.2 Tone event"
+  - text: "Bercerita dan berbasis misi: kaitkan event dengan pangan warisan, petani, masyarakat adat, atau daerah asal"
+    source: "[IG] javara-caption-analysis-fewshot.md §2.1 Paragraf konteks, §2.2"
+  - text: "Urgensi disampaikan halus (mis. 'kursi terbatas'), bukan hard-selling"
+    source: "[IG] javara-caption-analysis-fewshot.md §2.2 Urgensi"
+  - text: "Bahasa Indonesia; istilah Inggris yang lazim di Javara boleh dipakai"
+    source: "[Kesimpulan Tim] javara-caption-analysis-fewshot.md §3 Bahasa default"
+  - text: "Emoji secukupnya, sebagai bullet aktivitas (🌿 🍽️) dan penanda baris logistik (🗓️ ⏰ 📍)"
+    source: "[IG] javara-caption-analysis-fewshot.md §2.1"
+
+vocabulary:
+  - items:
+      - "pangan warisan"
+      - "Nusantara"
+      - "masyarakat adat"
+      - "forgotten food"
+      - "food biodiversity"
+      - "heritage"
+      - "curated"
+      - "gastro-cultural"
+      - "pop-up market"
+      - "dining experience"
+      - "masterclass"
+      - "cooking demo"
+    source: "[IG] javara-caption-analysis-fewshot.md §2.2 Istilah khas"
+  - items:
+      - "pangan lokal"
+      - "petani lokal"
+      - "keanekaragaman pangan"
+      - "artisan"
+      - "Javara Culture"
+    source: "[Kesimpulan Tim] javara-brand-profile.md §6.2"
+
+hashtags:
+  - items: ["#JavaraIndonesia", "#Javara"]
+    source: "[IG] javara-caption-analysis-fewshot.md §2.3 (hashtag brand)"
+  - items: ["#Biodiversity", "#IndigenousKnowledge", "#FoodAndCulture"]
+    source: "[IG] javara-caption-analysis-fewshot.md §2.3 (hashtag tema)"
+  - items: ["#JavaraCulture"]
+    source: "[Kesimpulan Tim] dipakai di few-shot, belum terlihat di postingan IG yang dianalisis"
+
+hashtag_rule:
+  text: "4-6 hashtag: wajib #JavaraIndonesia, ditambah hashtag nama event dan tema event"
+  source: "[Kesimpulan Tim] javara-caption-analysis-fewshot.md §3 Hashtag, §6"
+
+avoid:
+  - text: "Klaim kesehatan atau medis"
+    source: "[Kesimpulan Tim] javara-brand-profile.md §6.1; javara-caption-analysis-fewshot.md §3 Larangan"
+  - text: "Hard-selling: huruf kapital berlebihan, tanda seru berderet, ajakan seperti 'BELI SEKARANG'"
+    source: "[IG] javara-caption-analysis-fewshot.md §2.2 Urgensi; javara-brand-profile.md §6.1"
+  - text: "Menyebut diskon atau harga yang tidak ada di data event"
+    source: "[Kesimpulan Tim] javara-brand-profile.md §6.1"
+  - text: "Slang berlebihan atau bahasa yang kaku dan korporat"
+    source: "[Kesimpulan Tim] javara-brand-profile.md §6.1"
