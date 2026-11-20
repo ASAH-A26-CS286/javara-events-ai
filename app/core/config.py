@@ -1,0 +1,67 @@
+import tomllib
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import AnyHttpUrl, SecretStr, ValidationError
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_ROOT = Path(__file__).resolve().parents[2]
+_PYPROJECT = _ROOT / "pyproject.toml"
+with _PYPROJECT.open("rb") as f:
+    _project = tomllib.load(f)["project"]
+
+APP_NAME: str = _project["name"]
+APP_VERSION: str = _project["version"]
+APP_DESCRIPTION: str = _project.get("description", "")
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=_ROOT / ".env",
+        env_file_encoding="utf-8",
+        env_ignore_empty=True,
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    # App Metadata
+    environment: Literal["local", "staging", "production"] = "local"
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+
+    # Mandatory
+    internal_api_key: SecretStr
+    gemini_api_key: SecretStr
+
+    # Optional
+    anthropic_api_key: SecretStr | None = None
+    slm_url: AnyHttpUrl | None = None
+
+    # Tuning & Path
+    upstream_timeout_seconds: float = 30.0
+    model_dir: Path = Path("models")
+    chroma_dir: Path = Path("data/chroma")  # RAG indexes
+
+    @property
+    def is_production(self) -> bool:
+        return self.environment == "production"
+
+
+def _format_errors(err: ValidationError) -> str:
+    lines = []
+    for e in err.errors():
+        name = str(e["loc"][0]).upper()
+        reason = "required" if e["type"] == "missing" else e["msg"]
+        lines.append(f"  - {name}: {reason}")
+    return (
+        "Invalid configuration. Please check .env file or environment variable:\n"
+        + "\n".join(lines)
+    )
+
+
+@lru_cache
+def get_settings() -> Settings:
+    try:
+        return Settings()
+    except ValidationError as err:
+        raise SystemExit(_format_errors(err)) from None
