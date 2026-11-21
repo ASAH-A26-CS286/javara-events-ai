@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     # Mandatory
     internal_api_key: SecretStr
     gemini_api_key: SecretStr
+    gemini_model: str = "gemini-3.5-flash-lite"
 
     # Optional
     anthropic_api_key: SecretStr | None = None

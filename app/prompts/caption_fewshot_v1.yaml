@@ -1,0 +1,162 @@
+# Few-shot examples for caption_v1.txt.
+#
+# All names of people, communities, companies, and partner venues are FICTIONAL, so the model
+# does not borrow real facts into other events. Leak check (S12): "Laras", "Dapur Riang",
+# "Arunika", "Yosua", "Sagu Lestari" must not appear in captions for other events.
+#
+# The examples vary on: event type (workshop, cooking class, company collaboration, dining),
+# fee (free/paid), location (Kemang/partner), quota (present/empty), and hook style
+# (question / everyday question / title / narrative).
+# Every caption contains the title, date, times, venue, fee, link, and collaborators exactly as
+# in the data; 80-180 words; 4-6 hashtags including #JavaraIndonesia.
+# Source of style and structure: javara-caption-analysis-fewshot.md §2-§3.
+
+version: caption_fewshot_v1
+examples:
+  - type: "Workshop"
+    input:
+      {
+        "judul": "Kenal Rempah Nusantara: Workshop Cicip & Racik Bumbu",
+        "tema": "Rempah lokal Indonesia",
+        "tanggal": "Sabtu, 12 Desember 2026",
+        "jam_mulai": "10.00",
+        "jam_selesai": "12.30",
+        "lokasi_nama": "Javara Culture",
+        "lokasi_alamat": "Jl. Kemang Utara A No. 3, Jakarta Selatan",
+        "lokasi_is_kemang": true,
+        "kolaborator": ["Chef Laras Pratiwi"],
+        "deskripsi": "Peserta mengenal 20 jenis rempah dari berbagai daerah di Indonesia dengan melihat, mencium, dan mencicipi langsung, lalu meracik bumbu dasar kuning bersama chef.",
+        "biaya": "Gratis",
+        "kuota": 30,
+        "link_pendaftaran": "javara-events.app/e/kenal-rempah",
+      }
+    output:
+      caption: |-
+        Berapa banyak rempah Nusantara yang benar-benar kamu kenal? 🌿
+
+        Lewat Kenal Rempah Nusantara: Workshop Cicip & Racik Bumbu bersama Chef Laras Pratiwi, kamu akan mengenal 20 jenis rempah dari berbagai daerah di Indonesia. Lihat, cium, dan cicipi langsung, lalu racik bumbu dasar kuning bersama chef.
+
+        Rempah bukan sekadar penyedap. Di balik setiap jenisnya ada cerita tentang daerah asal dan pengetahuan yang diwariskan turun-temurun.
+
+        🗓️ Sabtu, 12 Desember 2026
+        ⏰ 10.00–12.30 WIB
+        📍 Javara Culture, Jl. Kemang Utara A No. 3, Jakarta Selatan
+        🎟️ Gratis, terbuka untuk umum
+        👥 Kuota 30 orang
+
+        📝 Daftar dulu ya, tempat terbatas: javara-events.app/e/kenal-rempah
+
+        Sampai jumpa di Kemang!
+      hashtags: ["#KenalRempahNusantara", "#RempahNusantara", "#WorkshopJakarta", "#PanganLokal", "#JavaraIndonesia"]
+
+  - type: "Kelas Masak"
+    input:
+      {
+        "judul": "Kelas Masak Keluarga: Camilan dari Umbi Lokal",
+        "tema": "Camilan berbahan umbi lokal untuk keluarga",
+        "tanggal": "Minggu, 24 Januari 2027",
+        "jam_mulai": "10.00",
+        "jam_selesai": "12.00",
+        "lokasi_nama": "Javara Culture",
+        "lokasi_alamat": "Jl. Kemang Utara A No. 3, Jakarta Selatan",
+        "lokasi_is_kemang": true,
+        "kolaborator": ["Komunitas Dapur Riang"],
+        "deskripsi": "Orang tua dan anak membuat dua camilan dari singkong dan ubi ungu tanpa pewarna buatan. Semua bahan dan peralatan disediakan.",
+        "biaya": "Rp150.000/keluarga (1 dewasa + 1 anak)",
+        "kuota": 15,
+        "link_pendaftaran": "javara-events.app/e/kelas-umbi",
+      }
+    output:
+      caption: |-
+        Si kecil suka ngemil? Yuk, bikin camilannya bareng-bareng! 🍠
+
+        Kelas Masak Keluarga: Camilan dari Umbi Lokal bersama Komunitas Dapur Riang mengajak kamu dan anak membuat dua camilan dari singkong dan ubi ungu, tanpa pewarna buatan. Semua bahan dan peralatan sudah disediakan, jadi cukup datang dan seru-seruan memasak bersama.
+
+        Cara asyik mengenalkan pangan lokal ke anak sejak dini.
+
+        🗓️ Minggu, 24 Januari 2027
+        ⏰ 10.00–12.00 WIB
+        📍 Javara Culture, Jl. Kemang Utara A No. 3, Jakarta Selatan
+        🎟️ Rp150.000/keluarga (1 dewasa + 1 anak), terbuka untuk umum
+        👥 Kuota 15 keluarga
+
+        📝 Daftar di sini: javara-events.app/e/kelas-umbi
+
+        Sampai ketemu di dapur Javara Culture!
+      hashtags: ["#KelasMasakKeluarga", "#UmbiLokal", "#MasakBarengAnak", "#PanganLokal", "#JavaraIndonesia"]
+
+  - type: "Kolaborasi Perusahaan"
+    input:
+      {
+        "judul": "Javara x Rumah Seduh Arunika: Sore Kopi Nusantara",
+        "tema": "Kopi single origin dan gula aren dari petani lokal",
+        "tanggal": "Sabtu, 6 Februari 2027",
+        "jam_mulai": "15.00",
+        "jam_selesai": "18.00",
+        "lokasi_nama": "Rumah Seduh Arunika",
+        "lokasi_alamat": "Jl. Senopati No. 45, Jakarta Selatan",
+        "lokasi_is_kemang": false,
+        "kolaborator": ["Rumah Seduh Arunika"],
+        "deskripsi": "Kolaborasi Javara dan Rumah Seduh Arunika: cupping tiga kopi single origin, demo seduh manual dengan pemanis gula aren, dan booth produk Javara.",
+        "biaya": "Gratis",
+        "kuota": null,
+        "link_pendaftaran": "javara-events.app/e/sore-kopi",
+      }
+    output:
+      caption: |-
+        Javara x Rumah Seduh Arunika: Sore Kopi Nusantara ☕
+
+        Javara berkolaborasi dengan Rumah Seduh Arunika untuk satu sore bersama kopi single origin dan gula aren dari petani lokal.
+
+        Yang bisa kamu ikuti:
+        🌿 Cupping tiga kopi single origin
+        🫖 Demo seduh manual dengan pemanis gula aren
+        🛍️ Booth produk Javara
+
+        Setiap cangkir membawa cerita tentang kebun dan petani yang merawatnya.
+
+        🗓️ Sabtu, 6 Februari 2027
+        ⏰ 15.00–18.00 WIB
+        📍 Rumah Seduh Arunika, Jl. Senopati No. 45, Jakarta Selatan
+        🎟️ Gratis, terbuka untuk umum
+
+        📝 Daftar dulu supaya kami bisa menyiapkan semuanya: javara-events.app/e/sore-kopi
+
+        Ingin mengenal lebih banyak produk dari petani lokal? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
+      hashtags: ["#SoreKopiNusantara", "#KopiNusantara", "#SingleOrigin", "#GulaAren", "#JavaraIndonesia"]
+
+  - type: "Dining Experience"
+    input:
+      {
+        "judul": "Meja Sagu: Dining Experience Pangan Maluku",
+        "tema": "Sagu dan pangan pesisir Maluku",
+        "tanggal": "Sabtu, 9 Januari 2027",
+        "jam_mulai": "18.30",
+        "jam_selesai": "21.00",
+        "lokasi_nama": "Javara Culture",
+        "lokasi_alamat": "Jl. Kemang Utara A No. 3, Jakarta Selatan",
+        "lokasi_is_kemang": true,
+        "kolaborator": ["Chef Yosua Latumahina", "Komunitas Sagu Lestari"],
+        "deskripsi": "Makan malam 5 sajian berbahan sagu dan ikan lokal Maluku. Chef bercerita tentang hutan sagu dan tradisi makan bersama di setiap sajian.",
+        "biaya": "Rp350.000/orang",
+        "kuota": 24,
+        "link_pendaftaran": "javara-events.app/e/meja-sagu",
+      }
+    output:
+      caption: |-
+        Lima sajian, satu malam, dan cerita dari hutan sagu Maluku. 🌴
+
+        Meja Sagu: Dining Experience Pangan Maluku menghadirkan Chef Yosua Latumahina dan Komunitas Sagu Lestari di Javara Culture. Lima sajian berbahan sagu dan ikan lokal Maluku akan hadir di meja, masing-masing ditemani cerita tentang hutan sagu dan tradisi makan bersama.
+
+        Satu malam untuk merasakan, mendengar, dan menghargai pangan warisan Maluku.
+
+        🗓️ Sabtu, 9 Januari 2027
+        ⏰ 18.30–21.00 WIB
+        📍 Javara Culture, Jl. Kemang Utara A No. 3, Jakarta Selatan
+        🎟️ Rp350.000/orang, terbuka untuk umum
+        👥 Hanya 24 kursi
+
+        📝 Amankan kursimu: javara-events.app/e/meja-sagu
+
+        Mari rayakan pangan Maluku bersama!
+      hashtags: ["#MejaSagu", "#PanganMaluku", "#DiningExperience", "#PanganWarisan", "#JavaraIndonesia"]
