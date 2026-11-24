@@ -11,8 +11,10 @@ threshold is set from the evaluated model (6.3.3, 5-6 Dec 2026).
 from app.schemas.intent import Intent
 from app.schemas.sentiment import Sentiment
 
-# Initial threshold for the "clarify" path (Definisi Intent v0.1).
+# Initial threshold for the "clarify" path (API contract §2.2).
 CONFIDENCE_THRESHOLD = 0.60
+# model_used for every mock response (API contract §2.0f).
+MOCK_MODEL_USED = "mock"
 _MATCH_CONFIDENCE = 0.85
 _NO_MATCH_CONFIDENCE = 0.55
 
@@ -132,13 +134,26 @@ _NEGATIVE_KEYWORDS = (
 )
 
 
-def predict_intent_mock(text: str) -> tuple[Intent, float]:
+def _scores(top: Intent, confidence: float) -> dict[str, float]:
+    """Mock score distribution: the top intent keeps its confidence, the
+    remaining mass is split evenly. Values sum to 1.0 (rounding-safe)."""
+    others = round((1.0 - confidence) / (len(Intent) - 1), 4)
+    scores = {intent.value: others for intent in Intent}
+    scores[top.value] = round(1.0 - others * (len(Intent) - 1), 4)
+    return scores
+
+
+def predict_intent_mock(text: str) -> tuple[Intent, float, dict[str, float]]:
     """Classify by keyword. No match -> di_luar_konteks, low confidence."""
     lowered = text.lower()
     for intent, keywords in _INTENT_KEYWORDS.items():
         if any(keyword in lowered for keyword in keywords):
-            return intent, _MATCH_CONFIDENCE
-    return Intent.DI_LUAR_KONTEKS, _NO_MATCH_CONFIDENCE
+            return intent, _MATCH_CONFIDENCE, _scores(intent, _MATCH_CONFIDENCE)
+    return (
+        Intent.DI_LUAR_KONTEKS,
+        _NO_MATCH_CONFIDENCE,
+        _scores(Intent.DI_LUAR_KONTEKS, _NO_MATCH_CONFIDENCE),
+    )
 
 
 def predict_sentiment_mock(text: str) -> tuple[Sentiment, float]:

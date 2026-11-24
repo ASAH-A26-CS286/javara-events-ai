@@ -1,7 +1,18 @@
+import logging
+
 from fastapi import APIRouter
 
-from app.schemas.sentiment import PredictSentimentRequest, PredictSentimentResponse
-from app.services.mock_classifier import predict_sentiment_mock
+from app.schemas.sentiment import (
+    SENTIMENT_LABEL,
+    PredictSentimentRequest,
+    PredictSentimentResponse,
+    SentimentBatchItemResult,
+    SentimentBatchRequest,
+    SentimentBatchResponse,
+)
+from app.services.mock_classifier import MOCK_MODEL_USED, predict_sentiment_mock
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["sentiment"])
 
@@ -13,5 +24,33 @@ router = APIRouter(tags=["sentiment"])
 )
 def predict_sentiment(request: PredictSentimentRequest) -> PredictSentimentResponse:
     # MOCK: keyword classifier until the trained model lands (<= 8 Dec).
+    # event_id is log-only per the contract (§2.3).
+    if request.event_id is not None:
+        logger.info("sentiment request for event %s", request.event_id)
     sentiment, confidence = predict_sentiment_mock(request.text)
-    return PredictSentimentResponse(sentiment=sentiment, confidence=confidence)
+    return PredictSentimentResponse(
+        sentiment=sentiment,
+        confidence=confidence,
+        model_used=MOCK_MODEL_USED,
+        label=SENTIMENT_LABEL,
+    )
+
+
+@router.post(
+    "/predict-sentiment/batch",
+    summary="Classify up to 100 feedback items (seed backfill)",
+    response_model=SentimentBatchResponse,
+)
+def predict_sentiment_batch(
+    request: SentimentBatchRequest,
+) -> SentimentBatchResponse:
+    # MOCK: same keyword classifier, applied per item in request order.
+    results = []
+    for item in request.items:
+        sentiment, confidence = predict_sentiment_mock(item.text)
+        results.append(
+            SentimentBatchItemResult(
+                id=item.id, sentiment=sentiment, confidence=confidence
+            )
+        )
+    return SentimentBatchResponse(results=results, model_used=MOCK_MODEL_USED)

@@ -2,7 +2,7 @@ from enum import Enum
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.schemas.common import TextRequest
+from app.schemas.common import MAX_INTENT_TEXT_LENGTH, TextRequest
 
 
 class Intent(str, Enum):
@@ -16,6 +16,13 @@ class Intent(str, Enum):
 
 
 class PredictIntentRequest(TextRequest):
+    text: str = Field(
+        ...,
+        min_length=1,
+        max_length=MAX_INTENT_TEXT_LENGTH,
+        description="Participant message text (1-500 characters after trimming).",
+    )
+
     model_config = ConfigDict(
         json_schema_extra={"examples": [{"text": "Kapan event masak bareng chef?"}]}
     )
@@ -24,3 +31,7 @@ class PredictIntentRequest(TextRequest):
 class PredictIntentResponse(BaseModel):
     intent: Intent
     confidence: float = Field(..., ge=0.0, le=1.0)
+    is_confident: bool
+    threshold: float = Field(..., ge=0.0, le=1.0)
+    model_used: str
+    scores: dict[str, float]

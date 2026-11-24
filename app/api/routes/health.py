@@ -1,16 +1,24 @@
 import os
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.core.config import APP_VERSION
+from app.core.dates import utc_now_iso
+from app.schemas.health import HealthResponse, ModelsLoaded
 
 router = APIRouter(tags=["health"])
 
+_NOT_LOADED = {"intent": False, "sentiment": False, "rag_index": False}
 
-@router.get("/health")
-def health():
-    return {
-        "status": "ok",
-        "version": APP_VERSION,
-        "revision": os.getenv("K_REVISION", "local"),
-    }
+
+@router.get("/health", response_model=HealthResponse)
+def health(request: Request):
+    loaded = getattr(request.app.state, "models_loaded", _NOT_LOADED)
+    return HealthResponse(
+        status="ok",
+        service="javara-events-ai",
+        models_loaded=ModelsLoaded(**loaded),
+        timestamp=utc_now_iso(),
+        version=APP_VERSION,
+        revision=os.getenv("K_REVISION", "local"),
+    )
