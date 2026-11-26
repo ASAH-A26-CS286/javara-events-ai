@@ -56,7 +56,7 @@ async def run_with_fallback[T](
             async with asyncio.timeout(min(step.timeout, remaining)):
                 value = await step.run()
         # Deliberately broad: any provider failure (SDK error, bad output,
-        # timeout) must fall through to the next step, never become a 500 (§2.0b).
+        # timeout) must fall through to the next step, never become a 500.
         except Exception as exc:  # noqa: BLE001
             reason = "timeout" if isinstance(exc, TimeoutError) else str(exc)
             logger.warning(

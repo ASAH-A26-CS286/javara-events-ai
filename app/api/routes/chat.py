@@ -16,7 +16,7 @@ router = APIRouter(tags=["chat"])
 )
 def chat(request: ChatRequest) -> ChatResponse:
     started = time.monotonic()
-    # MOCK: keyword classifier until the trained model lands (6.4.1, <= 7 Dec).
+    # MOCK: keyword classifier until the trained model lands.
     intent, confidence, _scores = predict_intent_mock(request.message)
     routing = build_reply(
         intent=intent,

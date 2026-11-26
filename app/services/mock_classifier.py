@@ -1,19 +1,19 @@
 """Keyword-based MOCK classifiers for local development and BE integration.
 
 These stand in for the trained models until the real ones land:
-- intent model: /predict-intent uses the trained model <= 7 Dec 2026 (6.4.1)
-- sentiment model: /predict-sentiment uses the trained model <= 8 Dec 2026
+- intent model: /predict-intent uses the trained model
+- sentiment model: /predict-sentiment uses the trained model
 
 Do NOT treat mock confidence as a model metric. The final confidence
-threshold is set from the evaluated model (6.3.3, 5-6 Dec 2026).
+threshold is set from the evaluated model.
 """
 
 from app.schemas.intent import Intent
 from app.schemas.sentiment import Sentiment
 
-# Initial threshold for the "clarify" path (API contract §2.2).
+# Initial threshold for the "clarify" path.
 CONFIDENCE_THRESHOLD = 0.60
-# model_used for every mock response (API contract §2.0f).
+# model_used for every mock response.
 MOCK_MODEL_USED = "mock"
 _MATCH_CONFIDENCE = 0.85
 _NO_MATCH_CONFIDENCE = 0.55
@@ -160,7 +160,7 @@ def predict_sentiment_mock(text: str) -> tuple[Sentiment, float]:
     """Classify by keyword. Negative wins on mixed feedback."""
     lowered = text.lower()
     if any(keyword in lowered for keyword in _NEGATIVE_KEYWORDS):
-        return Sentiment.NEGATIF, _MATCH_CONFIDENCE
+        return Sentiment.NEGATIVE, _MATCH_CONFIDENCE
     if any(keyword in lowered for keyword in _POSITIVE_KEYWORDS):
-        return Sentiment.POSITIF, _MATCH_CONFIDENCE
-    return Sentiment.POSITIF, _NO_MATCH_CONFIDENCE
+        return Sentiment.POSITIVE, _MATCH_CONFIDENCE
+    return Sentiment.POSITIVE, _NO_MATCH_CONFIDENCE

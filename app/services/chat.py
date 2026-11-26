@@ -1,14 +1,14 @@
 """Reply routing for POST /chat (mock-backed).
 
-Routing follows the API contract (javara-events-pm, api-contract.md §2.6):
+Routing follows the API contract:
 - confidence below threshold -> clarification (no LLM)
 - tanya_event -> answer from event_context (rule-based, no LLM)
 - cara_daftar -> template + registration link
-- info_javara -> rag route; template answer until RAG is ready (8.3.1)
+- info_javara -> rag route; template answer until RAG is ready
 - hubungi_admin -> escalate (Telegram: forward; web: redirect to the bot)
 - di_luar_konteks -> polite decline (no LLM)
 
-Event times in replies are written in WIB (§1.4).
+Event times in replies are written in WIB.
 """
 
 from dataclasses import dataclass

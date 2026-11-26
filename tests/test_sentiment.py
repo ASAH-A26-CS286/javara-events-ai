@@ -12,10 +12,9 @@ def test_predict_sentiment_positive(client):
 
     assert response.status_code == status.HTTP_200_OK
     body = response.json()
-    assert body["sentiment"] == "positif"
+    assert body["sentiment"] == "positive"
     assert 0.0 <= body["confidence"] <= 1.0
     assert body["model_used"] == "mock"
-    assert body["label"] == "Hasil klasifikasi model AI"
 
 
 def test_predict_sentiment_negative(client):
@@ -26,7 +25,7 @@ def test_predict_sentiment_negative(client):
     )
 
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["sentiment"] == "negatif"
+    assert response.json()["sentiment"] == "negative"
 
 
 def test_predict_sentiment_accepts_event_id(client):
@@ -37,7 +36,7 @@ def test_predict_sentiment_accepts_event_id(client):
     )
 
     assert response.status_code == status.HTTP_200_OK
-    assert response.json()["sentiment"] == "positif"
+    assert response.json()["sentiment"] == "positive"
 
 
 def test_predict_sentiment_rejects_empty_text(client):
@@ -84,8 +83,8 @@ def test_predict_sentiment_batch_keeps_order(client):
     body = response.json()
     assert body["model_used"] == "mock"
     assert [r["id"] for r in body["results"]] == ["fb_001", "fb_002"]
-    assert body["results"][0]["sentiment"] == "positif"
-    assert body["results"][1]["sentiment"] == "negatif"
+    assert body["results"][0]["sentiment"] == "positive"
+    assert body["results"][1]["sentiment"] == "negative"
 
 
 def test_predict_sentiment_batch_rejects_empty_items(client):

@@ -1,4 +1,4 @@
-"""Time helpers: UTC timestamps and WIB formatting (API contract §1.4).
+"""Time helpers: UTC timestamps and WIB formatting (API contract).
 
 Payload timestamps are UTC ISO 8601; text read by humans (chat replies,
 captions) writes event times in WIB (Asia/Jakarta, UTC+7, no DST), e.g.
@@ -35,7 +35,7 @@ def utc_now_iso(millis: bool = False) -> str:
 
 
 def to_wib(value: datetime) -> datetime:
-    """Convert to WIB; a naive datetime is treated as UTC (contract §1.4)."""
+    """Convert to WIB; a naive datetime is treated as UTC."""
     if value.tzinfo is None:
         value = value.replace(tzinfo=UTC)
     return value.astimezone(WIB)
