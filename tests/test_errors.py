@@ -36,7 +36,7 @@ def test_not_found_uses_standard_envelope(client):
 
 
 def test_not_implemented_uses_standard_envelope(client):
-    response = client.post("/generate-caption", json={}, headers=HEADERS)
+    response = client.post("/generate-image", json={}, headers=HEADERS)
 
     assert response.status_code == status.HTTP_501_NOT_IMPLEMENTED
     body = response.json()

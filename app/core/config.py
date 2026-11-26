@@ -40,6 +40,10 @@ class Settings(BaseSettings):
 
     # Tuning & Path
     upstream_timeout_seconds: float = 30.0
+    # /generate-caption budget: BE timeout 25 s - 3 s = 22 s
+    # deadline; each LLM step gets at most 10s.
+    caption_deadline_seconds: float = 22.0
+    caption_step_timeout_seconds: float = 10.0
     model_dir: Path = Path("models")
     chroma_dir: Path = Path("data/chroma")  # RAG indexes
 
