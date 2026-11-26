@@ -34,6 +34,27 @@ def utc_now_iso(millis: bool = False) -> str:
     return now.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def to_wib(value: datetime) -> datetime:
+    """Convert to WIB; a naive datetime is treated as UTC (contract §1.4)."""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    return value.astimezone(WIB)
+
+
+def format_date_id(value: datetime) -> str:
+    """WIB date in Indonesian, e.g. 'Sabtu, 5 Desember 2026'."""
+    wib = to_wib(value)
+    return (
+        f"{_DAYS_ID[wib.weekday()]}, {wib.day} {_MONTHS_ID[wib.month - 1]} {wib.year}"
+    )
+
+
+def format_time_id(value: datetime) -> str:
+    """WIB clock time in Indonesian style, e.g. '10.00' (no 'WIB' suffix)."""
+    wib = to_wib(value)
+    return f"{wib.hour:02d}.{wib.minute:02d}"
+
+
 def format_wib(iso_value: str | None) -> str | None:
     """Format an ISO 8601 timestamp as Indonesian WIB text.
 
@@ -46,10 +67,4 @@ def format_wib(iso_value: str | None) -> str | None:
         parsed = datetime.fromisoformat(iso_value)
     except ValueError:
         return None
-    if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=UTC)
-    wib = parsed.astimezone(WIB)
-    return (
-        f"{_DAYS_ID[wib.weekday()]}, {wib.day} {_MONTHS_ID[wib.month - 1]} "
-        f"{wib.year} pukul {wib.hour:02d}.{wib.minute:02d} WIB"
-    )
+    return f"{format_date_id(parsed)} pukul {format_time_id(parsed)} WIB"

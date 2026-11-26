@@ -5,6 +5,7 @@ from functools import lru_cache
 import httpx
 from google import genai
 from google.genai import errors, types
+from pydantic import BaseModel
 
 from app.core.config import get_settings
 
@@ -27,13 +28,47 @@ def get_client() -> genai.Client:
     )
 
 
-async def _call[T](op: str, call: Awaitable[T]) -> T:
-    """Runs one Gemini call with an overall timeout and wraps SDK errors in ProviderError."""
+async def _call[T](op: str, call: Awaitable[T], timeout: float | None = None) -> T:
+    """Runs one Gemini call with an overall timeout and wraps SDK errors in ProviderError.
+
+    timeout caps the whole call including SDK retries; None = the default
+    budget derived from upstream_timeout_seconds.
+    """
     settings = get_settings()
+    if timeout is None:
+        timeout = settings.upstream_timeout_seconds * 2 + 3
     try:
-        async with asyncio.timeout(settings.upstream_timeout_seconds * 2 + 3):
+        async with asyncio.timeout(timeout):
             return await call
     except (TimeoutError, httpx.TimeoutException) as e:
         raise ProviderError(f"gemini {op} timeout") from e
     except errors.APIError as e:
         raise ProviderError(f"gemini {op} error {e.code}") from e
+
+
+async def generate_text(
+    prompt: str,
+    *,
+    response_schema: type[BaseModel] | None = None,
+    timeout: float | None = None,
+) -> str:
+    """Generates text. With response_schema, Gemini returns JSON matching that model."""
+    settings = get_settings()
+    config = (
+        types.GenerateContentConfig(
+            response_mime_type="application/json",
+            response_schema=response_schema,
+        )
+        if response_schema
+        else None
+    )
+    response = await _call(
+        "text",
+        get_client().aio.models.generate_content(
+            model=settings.gemini_model,
+            contents=prompt,
+            config=config,
+        ),
+        timeout=timeout,
+    )
+    return response.text or ""

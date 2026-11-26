@@ -37,7 +37,7 @@ API docs (Swagger) at http://127.0.0.1:8000/docs (disabled in production).
 | `POST /predict-sentiment` | `X-API-Key` | Classify feedback sentiment (`positif` / `negatif`) |
 | `POST /predict-sentiment/batch` | `X-API-Key` | Classify up to 100 feedback items (seed backfill) |
 | `POST /chat` | `X-API-Key` | Route a message by intent and reply |
-| `POST /generate-caption` | `X-API-Key` | (stub) Promotional caption for an event |
+| `POST /generate-caption` | `X-API-Key` | Promotional caption for an event (Gemini, template fallback) |
 | `POST /generate-image` | `X-API-Key` | (stub) Promotional images, 4:5 and 9:16 |
 
 Request/response shapes follow the API contract
@@ -48,6 +48,21 @@ envelope (`success: false`, `error.code`, `meta.timestamp`): `401`
 
 Intents (WBS v3.2, task 6.2.1): `tanya_event`, `cara_daftar`,
 `info_javara`, `hubungi_admin`, `di_luar_konteks`.
+
+## Caption generator
+
+`/generate-caption` (`app/services/caption.py`) writes a draft Instagram
+caption from the event data. Chain: Gemini (10 s) → template built from the
+event data, within a 22 s deadline (contract §2.0c). Gemini errors, quota,
+timeouts, and captions that fail the content check all fall back to the
+template with HTTP `200`, `fallback_used: true`, and `model_used: "template"`.
+
+A Gemini caption is accepted only if it contains the event title, WIB date
+and start time, location, and registration link, and none of the fictional
+names from the few-shot examples. Hashtags are appended, always ending with
+`#JavaraIndonesia`. Prompt: `app/prompts/caption_v2.txt` with
+`caption_fewshot_v2.yaml` and `brand_profile_v1.yaml`. v2 drops the fee,
+end time, and address fields of v1 because the contract does not send them.
 
 ## Mock classifiers (temporary)
 
