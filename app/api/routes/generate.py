@@ -1,7 +1,13 @@
 from fastapi import APIRouter, HTTPException, status
 
-from app.schemas.generate import GenerateCaptionRequest, GenerateCaptionResponse
-from app.services import caption
+from app.schemas.generate import (
+    GenerateCaptionRequest,
+    GenerateCaptionResponse,
+    GenerateImageRequest,
+    GenerateImageResponse,
+    ImageStatus,
+)
+from app.services import caption, image
 
 router = APIRouter(tags=["generate"])
 
@@ -21,6 +27,22 @@ async def generate_caption(request: GenerateCaptionRequest) -> GenerateCaptionRe
     return await caption.generate_caption(request)
 
 
-@router.post("/generate-image", summary="Generate promotional images (4:5 and 9:16)")
-async def generate_image():
-    raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, "Not implemented yet")
+@router.post(
+    "/generate-image",
+    summary="Generate promotional images (4:5 and 9:16)",
+    description=(
+        "Draft posters as base64 PNG, one per ratio, in `ratios` order. Chain per "
+        "ratio: Gemini -> Gemini backup -> default background, then event text "
+        "(WIB) is composited on top. HTTP 200 while at least one ratio succeeds "
+        '(others `status: "failed"`); 500 if all fail.'
+    ),
+    response_model=GenerateImageResponse,
+)
+async def generate_image(request: GenerateImageRequest) -> GenerateImageResponse:
+    response = await image.generate_images(request)
+    if all(img.status is ImageStatus.FAILED for img in response.images):
+        raise HTTPException(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "Image generation failed for every requested ratio",
+        )
+    return response

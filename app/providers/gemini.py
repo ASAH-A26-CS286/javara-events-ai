@@ -72,3 +72,39 @@ async def generate_text(
         timeout=timeout,
     )
     return response.text or ""
+
+
+async def generate_image(
+    prompt: str,
+    *,
+    model: str | None = None,
+    aspect_ratio: str | None = None,
+    timeout: float | None = None,
+) -> bytes:
+    """Generates one image and returns its raw bytes (PNG/JPEG, per the model's output).
+
+    model: None = gemini_image_model; the caller passes gemini_image_fallback_model
+    for the backup step. aspect_ratio e.g. "4:5" or "9:16"; None = model default.
+    timeout: see _call.
+    """
+    settings = get_settings()
+    config = types.GenerateContentConfig(
+        response_modalities=["IMAGE"],
+        image_config=types.ImageConfig(aspect_ratio=aspect_ratio)
+        if aspect_ratio
+        else None,
+    )
+    response = await _call(
+        "image",
+        get_client().aio.models.generate_content(
+            model=model or settings.gemini_image_model,
+            contents=prompt,
+            config=config,
+        ),
+        timeout=timeout,
+    )
+    for part in response.parts or []:
+        if part.inline_data and part.inline_data.data:
+            return part.inline_data.data
+    # Can happen when the prompt is blocked by the safety filter or the model only replies with text.
+    raise ProviderError("gemini image: response contains no image")
