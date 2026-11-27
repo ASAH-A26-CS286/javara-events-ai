@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     # Backup step of the image chain; a different model generation than the
     # primary so a single-generation outage does not take out both steps.
     gemini_image_fallback_model: str = "gemini-2.5-flash-image"
+    gemini_embedding_model: str = "gemini-embedding-001"
 
     # Optional
     anthropic_api_key: SecretStr | None = None
@@ -54,7 +55,14 @@ class Settings(BaseSettings):
     image_step_timeout_seconds: float = 18.0
     image_compose_timeout_seconds: float = 3.0
     model_dir: Path = Path("models")
-    chroma_dir: Path = Path("data/chroma")  # RAG indexes
+    # RAG index built by `python -m rag.build_index` and copied into the image.
+    # Not under data/: that folder is gitignored, so Cloud Build would not upload it.
+    chroma_dir: Path = Path("rag/chroma")
+    rag_top_k: int = 4
+    # Cosine distance cut-off; chunks farther than this are not sent to the LLM.
+    # Calibrate with `python -m rag.query` on the real knowledge base.
+    rag_max_distance: float = 0.40
+    rag_embed_timeout_seconds: float = 3.0
 
     @property
     def is_production(self) -> bool:

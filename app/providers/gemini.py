@@ -1,6 +1,7 @@
 import asyncio
 from collections.abc import Awaitable
 from functools import lru_cache
+from typing import Literal
 
 import httpx
 from google import genai
@@ -8,6 +9,11 @@ from google.genai import errors, types
 from pydantic import BaseModel
 
 from app.core.config import get_settings
+
+# Gemini API limit: maximum 100 texts per embed_content request.
+_EMBED_BATCH_SIZE = 100
+
+EmbedTaskType = Literal["RETRIEVAL_DOCUMENT", "RETRIEVAL_QUERY"]
 
 
 class ProviderError(Exception):
@@ -108,3 +114,29 @@ async def generate_image(
             return part.inline_data.data
     # Can happen when the prompt is blocked by the safety filter or the model only replies with text.
     raise ProviderError("gemini image: response contains no image")
+
+
+async def embed(
+    texts: list[str], task_type: EmbedTaskType = "RETRIEVAL_DOCUMENT"
+) -> list[list[float]]:
+    """Embeds a list of texts. Use RETRIEVAL_DOCUMENT for indexing, RETRIEVAL_QUERY for user questions."""
+    if not texts:
+        return []
+    settings = get_settings()
+    config = types.EmbedContentConfig(task_type=task_type)
+    vectors: list[list[float]] = []
+    for start in range(0, len(texts), _EMBED_BATCH_SIZE):
+        batch = texts[start : start + _EMBED_BATCH_SIZE]
+        response = await _call(
+            "embed",
+            get_client().aio.models.embed_content(
+                model=settings.gemini_embedding_model,
+                contents=batch,
+                config=config,
+            ),
+        )
+        embeddings = response.embeddings or []
+        if len(embeddings) != len(batch) or any(not e.values for e in embeddings):
+            raise ProviderError("gemini embed: embedding count does not match input")
+        vectors.extend(e.values for e in embeddings)
+    return vectors

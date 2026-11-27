@@ -99,6 +99,26 @@ response is `500` only when every ratio fails. Each image is at most 5 MB.
 Model names can be changed with `GEMINI_IMAGE_MODEL` and
 `GEMINI_IMAGE_FALLBACK_MODEL`.
 
+## RAG for `info_javara`
+
+Questions about Javara (profile, Javara Culture, the Kemang store, products,
+event FAQ) are answered from a knowledge base supplied by the Data Science
+team, using ChromaDB and Gemini embeddings (`gemini-embedding-001`).
+Details, the knowledge-base file format, and the calibration notes are in
+[`rag/README.md`](rag/README.md).
+
+```bash
+uv run python -m rag.build_index --kb data/kb --out rag/chroma   # needs GEMINI_API_KEY
+uv run python -m rag.query "jam buka toko kemang"                # check retrieval
+uv run python -m eval.try_rag --provider gemini                  # prompt end to end
+```
+
+The index is built before the image and copied into it, so the container never
+embeds documents at startup. `/health` reports `rag_index: true` once it loads.
+The prompt (`app/prompts/rag_v1.txt` + `rag_fewshot_v1.yaml`) is the same for
+the SLM and Gemini. `/chat` still answers `info_javara` with a template until
+the generation chain (SLM → Gemini → template) is wired in.
+
 ## Mock classifiers (temporary)
 
 `/predict-intent`, `/predict-sentiment`, and `/chat` currently run on a
@@ -130,3 +150,5 @@ with fakes (see `tests/test_caption.py`, `tests/test_image.py`).
 - `app/assets/backgrounds/` — default poster backgrounds (sources in
   `SOURCE.md`)
 - `app/ml/`, `app/nlp/` — model training and text preprocessing (planned)
+- `rag/` — knowledge-base chunking and index build (build time); `rag/chroma/` is the built index
+- `eval/` — evaluation scripts (RAG prompt trial, later the 15-question SLM vs Gemini test)
