@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Internal AI service for Javara Events: intent and sentiment classification, promotional content generation, and RAG-powered chat."
 requires-python = ">=3.12"
 dependencies = [
+    "chromadb>=1.5.9",
     "fastapi>=0.162.4",
     "google-genai>=3.3.0",
     "httpx>=0.28.1",

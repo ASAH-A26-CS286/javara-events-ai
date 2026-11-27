@@ -18,14 +18,20 @@ from app.core.errors import (
 )
 from app.core.logging import setup_logging
 from app.core.middleware import add_request_logging
+from app.services.rag import load_index as load_rag_index
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Mock mode (6.1.1): no real model is loaded yet. 6.4.1 loads the
-    # intent/sentiment models and flips these flags; 8.3.1 the RAG index.
-    app.state.models_loaded = {"intent": False, "sentiment": False, "rag_index": False}
-    # TODO: load model .joblib & Chroma index here, save to app.state
+    # Intent/sentiment still run on mock classifiers, so their flags stay False.
+    # TODO: load the trained .joblib models here, save them to app.state,
+    # and set their flags to True.
+    app.state.rag_index = load_rag_index(get_settings())  # None if missing
+    app.state.models_loaded = {
+        "intent": False,
+        "sentiment": False,
+        "rag_index": app.state.rag_index is not None,
+    }
     yield
 
 
@@ -41,7 +47,7 @@ def create_app() -> FastAPI:
         docs_url=None if settings.is_production else "/docs",
     )
 
-    # Standard error envelope (API contract §1.3 / §5.2).
+    # Standard error envelope from the API contract.
     app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_exception_handler(StarletteHTTPException, http_exception_handler)
     app.add_exception_handler(Exception, unhandled_exception_handler)
