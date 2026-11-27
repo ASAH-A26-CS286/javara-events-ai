@@ -38,21 +38,22 @@ API docs (Swagger) at http://127.0.0.1:8000/docs (disabled in production).
 | `POST /predict-sentiment/batch` | `X-API-Key` | Classify up to 100 feedback items (seed backfill) |
 | `POST /chat` | `X-API-Key` | Route a message by intent and reply |
 | `POST /generate-caption` | `X-API-Key` | Promotional caption for an event (Gemini, template fallback) |
-| `POST /generate-image` | `X-API-Key` | (stub) Promotional images, 4:5 and 9:16 |
+| `POST /generate-image` | `X-API-Key` | Promotional posters, 4:5 and 9:16 (Gemini, default-background fallback) |
 
 Request/response shapes follow the API contract
-(`javara-events-pm`, `api-contract.md` §2). Errors use the standard
+(`javara-events-pm`, `api-contract.md`). Errors use the standard
 envelope (`success: false`, `error.code`, `meta.timestamp`): `401`
-`UNAUTHORIZED`, `422` `VALIDATION_ERROR`, `501` `NOT_IMPLEMENTED`
-(stubs), `503` `MODEL_NOT_READY`.
+`UNAUTHORIZED`, `422` `VALIDATION_ERROR`, `500` `INTERNAL_SERVER_ERROR`,
+`503` `MODEL_NOT_READY`.
 
-Intents: `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`, `di_luar_konteks`.
+Intents: `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`,
+`di_luar_konteks`.
 
 ## Caption generator
 
 `/generate-caption` (`app/services/caption.py`) writes a draft Instagram
 caption from the event data. Chain: Gemini (10 s) → template built from the
-event data, within a 22 s deadline (contract §2.0c). Gemini errors, quota,
+event data, within a 22 s deadline (BE timeout 25 s − 3 s). Gemini errors, quota,
 timeouts, and captions that fail the content check all fall back to the
 template with HTTP `200`, `fallback_used: true`, and `model_used: "template"`.
 
@@ -63,15 +64,49 @@ names from the few-shot examples. Hashtags are appended, always ending with
 `caption_fewshot_v2.yaml` and `brand_profile_v1.yaml`. v2 drops the fee,
 end time, and address fields of v1 because the contract does not send them.
 
+## Image generator
+
+`/generate-image` (`app/services/image.py`) returns one draft poster per
+requested ratio as base64 PNG: 1080×1350 (4:5) and 1080×1920 (9:16). Ratios
+run in parallel within a 42 s deadline (BE timeout 45 s − 3 s). Per ratio:
+
+1. **Layout archetype.** Chosen from keywords in the event title and theme
+   (e.g. *festival* → `V4_SPLIT_PANEL`, *pasar* → `V3_BOTANICAL_LIGHT`,
+   *hutan* → `V2_ATMOSPHERIC_CENTER`, otherwise `V1_EDITORIAL_DARK`). The
+   archetype comes from `app/prompts/layout_spec_v2.json` and decides where
+   the background leaves empty space for text.
+2. **Background.** Gemini `gemini-3.1-flash-image` (18 s) → backup Gemini
+   `gemini-2.5-flash-image` (18 s) → bundled default background
+   (`app/assets/backgrounds/`, made for `V1_EDITORIAL_DARK`). Prompt: `app/prompts/image_v1.txt` plus the
+   archetype's composition and negative prompt; it asks for a text-free
+   background, and `is_regenerate: true` adds a variation.
+3. **Text compositing** (`app/services/image_compose.py`, 3 s budget). Places
+   the event title, WIB date and time, location, and collaborator on the
+   background. If it fails on a Gemini background, it is retried once on the
+   default background.
+
+`model_used` and `fallback_used` are reported per image
+(`model_used: "default-background"` for the last step). Provider errors,
+quota, and timeouts never become HTTP errors: the response is `200` while at
+least one ratio succeeds, a ratio whose every step failed has
+`status: "failed"` with `error.code: "IMAGE_PIPELINE_FAILED"`, and the
+response is `500` only when every ratio fails. Each image is at most 5 MB.
+
+> **Not finished yet:** `compose()` is still a stub, so the endpoint currently
+> returns `500` for every request. The fallback chain and response shape are
+> covered by tests with a fake compositor.
+
+Model names can be changed with `GEMINI_IMAGE_MODEL` and
+`GEMINI_IMAGE_FALLBACK_MODEL`.
+
 ## Mock classifiers (temporary)
 
 `/predict-intent`, `/predict-sentiment`, and `/chat` currently run on a
 keyword-based mock (`app/services/mock_classifier.py`) so the back-end can
 integrate before the dataset lands. Mock responses carry
 `model_used: "mock"` and the same shape as the real ones, so the back-end
-needs no change when the models land. The mock is replaced by the trained
-models: intent by 7 Dec 2026 (6.4.1), sentiment by 8 Dec 2026. Mock
-confidence is not a model metric.
+needs no change when the models land. The mock will be replaced by the
+trained intent and sentiment models. Mock confidence is not a model metric.
 
 ## Testing
 
@@ -81,11 +116,17 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
+Tests never call Gemini: providers and the image compositor are replaced
+with fakes (see `tests/test_caption.py`, `tests/test_image.py`).
+
 ## Project layout
 
 - `app/api/routes/` — HTTP endpoints (thin: validate, call a service, respond)
 - `app/schemas/` — Pydantic request/response contracts
 - `app/services/` — intent/sentiment/chat logic (mock now, models later)
 - `app/core/` — settings, logging, middleware, API-key auth, error envelope
-- `app/providers/`, `app/prompts/` — generative-AI providers and prompts
+- `app/providers/`, `app/prompts/` — generative-AI providers, prompts, and
+  the poster layout spec
+- `app/assets/backgrounds/` — default poster backgrounds (sources in
+  `SOURCE.md`)
 - `app/ml/`, `app/nlp/` — model training and text preprocessing (planned)

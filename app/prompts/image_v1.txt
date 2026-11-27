@@ -1,0 +1,15 @@
+Create a background image for an Instagram promotion of an event held by Javara, an Indonesian social enterprise that brings local and heritage foods from small farmers and indigenous communities across Indonesia (spices, heirloom rice, forest honey, palm sugar, fermented foods) to its store in Kemang, Jakarta.
+
+Format: $format.
+
+What the event is about (use it only to choose the subject matter): $subject
+
+Composition (follow strictly, the empty areas are reserved for text added later):
+$composition
+The percentages above are measured from the top of the frame and only describe where things go. Do not draw them: no guide lines, rulers, grids, markers or percentage labels. Empty or dark areas must be part of the same photographed scene (shadowed wall, background falling into darkness) and blend gradually into the subject, never a flat band, block or hard horizontal edge.
+
+Look and feel: warm, natural, artisanal and rooted in Indonesian food culture. Natural materials such as wood, woven bamboo, banana leaves, clay and stone. Soft natural light. Food, ingredients, tools and settings only; no recognisable faces, no plastic packaging, no brand names.
+$variation
+This image is only a background: a designer adds the event text afterwards, so the image must not contain any written words, numbers, signs, labels or captions.
+
+Never include: $negative_prompt.

@@ -35,15 +35,6 @@ def test_not_found_uses_standard_envelope(client):
     assert body["error"]["code"] == "NOT_FOUND"
 
 
-def test_not_implemented_uses_standard_envelope(client):
-    response = client.post("/generate-image", json={}, headers=HEADERS)
-
-    assert response.status_code == status.HTTP_501_NOT_IMPLEMENTED
-    body = response.json()
-    assert body["success"] is False
-    assert body["error"]["code"] == "NOT_IMPLEMENTED"
-
-
 def test_error_response_echoes_request_id(client):
     response = client.post(
         "/predict-intent",

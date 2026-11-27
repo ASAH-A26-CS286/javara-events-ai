@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     internal_api_key: SecretStr
     gemini_api_key: SecretStr
     gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_image_model: str = "gemini-3.1-flash-image"
+    # Backup step of the image chain; a different model generation than the
+    # primary so a single-generation outage does not take out both steps.
+    gemini_image_fallback_model: str = "gemini-2.5-flash-image"
 
     # Optional
     anthropic_api_key: SecretStr | None = None
@@ -44,6 +48,11 @@ class Settings(BaseSettings):
     # deadline; each LLM step gets at most 10s.
     caption_deadline_seconds: float = 22.0
     caption_step_timeout_seconds: float = 10.0
+    # /generate-image budget: BE timeout 45 s - 3 s = 42 s deadline. Each
+    # Gemini step gets at most 18 s; text compositing gets the last 3 s.
+    image_deadline_seconds: float = 42.0
+    image_step_timeout_seconds: float = 18.0
+    image_compose_timeout_seconds: float = 3.0
     model_dir: Path = Path("models")
     chroma_dir: Path = Path("data/chroma")  # RAG indexes
 

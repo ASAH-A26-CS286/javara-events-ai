@@ -1,9 +1,15 @@
+import json
 from functools import lru_cache
 from pathlib import Path
 
 import yaml
 
 PROMPTS_DIR = Path(__file__).parent
+
+
+@lru_cache
+def load_json(name: str) -> dict:
+    return json.loads((PROMPTS_DIR / name).read_text(encoding="utf-8"))
 
 
 @lru_cache
