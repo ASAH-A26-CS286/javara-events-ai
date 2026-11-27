@@ -34,7 +34,7 @@ API docs (Swagger) at http://127.0.0.1:8000/docs (disabled in production).
 |---|---|---|
 | `GET /health` | none | Liveness + loaded models |
 | `POST /predict-intent` | `X-API-Key` | Classify a participant message into one of 5 intents |
-| `POST /predict-sentiment` | `X-API-Key` | Classify feedback sentiment (`positif` / `negatif`) |
+| `POST /predict-sentiment` | `X-API-Key` | Classify feedback sentiment (`positive` / `negative`) |
 | `POST /predict-sentiment/batch` | `X-API-Key` | Classify up to 100 feedback items (seed backfill) |
 | `POST /chat` | `X-API-Key` | Route a message by intent and reply |
 | `POST /generate-caption` | `X-API-Key` | Promotional caption for an event (Gemini, template fallback) |
@@ -46,8 +46,7 @@ envelope (`success: false`, `error.code`, `meta.timestamp`): `401`
 `UNAUTHORIZED`, `422` `VALIDATION_ERROR`, `501` `NOT_IMPLEMENTED`
 (stubs), `503` `MODEL_NOT_READY`.
 
-Intents (WBS v3.2, task 6.2.1): `tanya_event`, `cara_daftar`,
-`info_javara`, `hubungi_admin`, `di_luar_konteks`.
+Intents: `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`, `di_luar_konteks`.
 
 ## Caption generator
 

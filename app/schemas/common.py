@@ -11,7 +11,7 @@ def clean_text(value: Any) -> Any:
     """Trim participant-written text; reject blank input.
 
     Runs before length validation so the contract's character limits
-    apply to the trimmed text (API contract §2.2-§2.3, §2.6).
+    apply to the trimmed text.
     """
     if isinstance(value, str):
         value = value.strip()
@@ -24,7 +24,7 @@ class TextRequest(BaseModel):
     """Base request carrying one participant-written text.
 
     Subclasses set their own max_length: 500 for intent, 1000 for
-    sentiment (API contract §2.2-§2.3).
+    sentiment (API contract).
     """
 
     text: str = Field(

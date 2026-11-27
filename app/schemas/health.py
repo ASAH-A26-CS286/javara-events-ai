@@ -8,7 +8,7 @@ class ModelsLoaded(BaseModel):
 
 
 class HealthResponse(BaseModel):
-    """GET /health (API contract §2.1).
+    """GET /health.
 
     version/revision are extra fields kept for the existing health tests
     and Cloud Run debugging; they are not part of the contract shape.

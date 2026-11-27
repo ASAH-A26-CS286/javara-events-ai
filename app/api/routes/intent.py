@@ -16,7 +16,7 @@ router = APIRouter(tags=["intent"])
     response_model=PredictIntentResponse,
 )
 def predict_intent(request: PredictIntentRequest) -> PredictIntentResponse:
-    # MOCK: keyword classifier until the trained model lands (6.4.1, <= 7 Dec).
+    # MOCK: keyword classifier until the trained model lands.
     intent, confidence, scores = predict_intent_mock(request.text)
     return PredictIntentResponse(
         intent=intent,

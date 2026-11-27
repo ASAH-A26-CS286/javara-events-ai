@@ -65,7 +65,7 @@ class CaptionRejected(ValueError):
 
 
 def event_to_prompt_data(event: CaptionEvent) -> dict:
-    """Map contract fields (§2.4) to the Indonesian keys the prompt uses.
+    """Map API contract fields to the Indonesian keys the prompt uses.
 
     Date and time are WIB text, so the LLM never converts timezones itself.
     """
