@@ -34,7 +34,7 @@ API docs (Swagger) at http://127.0.0.1:8000/docs (disabled in production).
 |---|---|---|
 | `GET /health` | none | Liveness + loaded models |
 | `POST /predict-intent` | `X-API-Key` | Classify a participant message into one of 5 intents |
-| `POST /predict-sentiment` | `X-API-Key` | Classify feedback sentiment (`positif` / `negatif`) |
+| `POST /predict-sentiment` | `X-API-Key` | Classify feedback sentiment (`positive` / `negative`) |
 | `POST /predict-sentiment/batch` | `X-API-Key` | Classify up to 100 feedback items (seed backfill) |
 | `POST /chat` | `X-API-Key` | Route a message by intent and reply |
 | `POST /generate-caption` | `X-API-Key` | Promotional caption for an event (Gemini, template fallback) |

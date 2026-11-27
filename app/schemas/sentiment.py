@@ -4,13 +4,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.common import MAX_SENTIMENT_TEXT_LENGTH, TextRequest
 
-# Informative label from the contract (§2.3); the back-end owns the UI label.
-SENTIMENT_LABEL = "Hasil klasifikasi model AI"
-
 
 class Sentiment(str, Enum):
-    POSITIF = "positif"
-    NEGATIF = "negatif"
+    POSITIVE = "positive"
+    NEGATIVE = "negative"
 
 
 class PredictSentimentRequest(TextRequest):
@@ -36,11 +33,10 @@ class PredictSentimentResponse(BaseModel):
     sentiment: Sentiment
     confidence: float = Field(..., ge=0.0, le=1.0)
     model_used: str
-    label: str
 
 
 class SentimentBatchItem(TextRequest):
-    """One feedback item for the batch endpoint (seed backfill, §2.3)."""
+    """One feedback item for the batch endpoint (seed backfill)."""
 
     id: str = Field(..., min_length=1, description="Feedback id, echoed in results.")
     text: str = Field(

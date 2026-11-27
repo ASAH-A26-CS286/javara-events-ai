@@ -1,6 +1,6 @@
 # Few-shot examples for caption_v2.txt.
 #
-# v2 vs v1: inputs follow the event fields of API contract v1.1 §2.4. The back-end does not
+# v2 vs v1: inputs follow the event fields of the API contract. The back-end does not
 # send an end time, a fee, or a separate address, so `jam_selesai`, `biaya`, and
 # `lokasi_alamat` are gone, and the captions drop the "⏰ start–end" range and the 🎟️ fee
 # line. Keeping them in the examples taught the model to invent a fee ("Gratis") and an end

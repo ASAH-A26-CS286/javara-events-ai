@@ -13,7 +13,7 @@ class Channel(str, Enum):
 
 
 class ChatRoute(str, Enum):
-    """How /chat answered (API contract §2.6)."""
+    """How /chat answered."""
 
     EVENT_CONTEXT = "event_context"
     TEMPLATE = "template"
@@ -24,7 +24,7 @@ class ChatRoute(str, Enum):
 
 
 class EventContextItem(BaseModel):
-    """One event, same shape as current_event (§2.6)."""
+    """One event, same shape as current_event."""
 
     id: str
     title: str
@@ -38,7 +38,7 @@ class EventContextItem(BaseModel):
 
 
 class UpcomingEventItem(BaseModel):
-    """Slim event shape for upcoming_events (§2.6)."""
+    """Slim event shape for upcoming_events."""
 
     id: str
     title: str
@@ -48,7 +48,7 @@ class UpcomingEventItem(BaseModel):
 
 
 class EventContext(BaseModel):
-    """Event data sent by the back-end so this service stays stateless (§2.0e)."""
+    """Event data sent by the back-end so this service stays stateless."""
 
     current_event: EventContextItem | None = None
     registered_events: list[EventContextItem] = Field(
@@ -74,7 +74,7 @@ class ChatRequest(BaseModel):
         default=None, description="Set on the telegram channel, null on web."
     )
     event_context: EventContext = Field(
-        ..., description="Event context assembled by the back-end (§2.6)."
+        ..., description="Event context assembled by the back-end."
     )
 
     @field_validator("message", mode="before")

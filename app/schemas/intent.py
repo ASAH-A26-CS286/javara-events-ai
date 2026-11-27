@@ -6,7 +6,7 @@ from app.schemas.common import MAX_INTENT_TEXT_LENGTH, TextRequest
 
 
 class Intent(str, Enum):
-    """What the participant wants. Names follow WBS v3.2 task 6.2.1."""
+    """What the participant wants."""
 
     TANYA_EVENT = "tanya_event"
     CARA_DAFTAR = "cara_daftar"

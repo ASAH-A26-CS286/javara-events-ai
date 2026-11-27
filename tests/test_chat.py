@@ -30,7 +30,7 @@ EMPTY_CONTEXT = {
     "upcoming_events": [],
 }
 
-# 2026-12-05T03:00:00Z in WIB (contract §1.4 example).
+# 2026-12-05T03:00:00Z in WIB.
 WIB_DATE = "Sabtu, 5 Desember 2026 pukul 10.00 WIB"
 
 

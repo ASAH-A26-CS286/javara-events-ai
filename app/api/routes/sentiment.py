@@ -3,7 +3,6 @@ import logging
 from fastapi import APIRouter
 
 from app.schemas.sentiment import (
-    SENTIMENT_LABEL,
     PredictSentimentRequest,
     PredictSentimentResponse,
     SentimentBatchItemResult,
@@ -23,8 +22,8 @@ router = APIRouter(tags=["sentiment"])
     response_model=PredictSentimentResponse,
 )
 def predict_sentiment(request: PredictSentimentRequest) -> PredictSentimentResponse:
-    # MOCK: keyword classifier until the trained model lands (<= 8 Dec).
-    # event_id is log-only per the contract (§2.3).
+    # MOCK: keyword classifier until the trained model lands.
+    # event_id is log-only per the API contract.
     if request.event_id is not None:
         logger.info("sentiment request for event %s", request.event_id)
     sentiment, confidence = predict_sentiment_mock(request.text)
@@ -32,7 +31,6 @@ def predict_sentiment(request: PredictSentimentRequest) -> PredictSentimentRespo
         sentiment=sentiment,
         confidence=confidence,
         model_used=MOCK_MODEL_USED,
-        label=SENTIMENT_LABEL,
     )
 
 
