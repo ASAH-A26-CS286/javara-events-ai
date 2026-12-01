@@ -1,13 +1,16 @@
-# 7.2.1 Template Layout 4:5 dan 9:16 — Spec 2.0
+# Template Layout Poster 4:5 dan 9:16 — Spec 2.0
 
-Tenggat: 26 Nov 2026. Uraian Notion (WBS v3.2): "Template layout 4:5 dan 9:16 (zona teks, font, margin aman)." Hasil yang ditargetkan: "Template layout siap."
-Notion tidak menentukan format/tool, ukuran piksel, cara pengumpulan, warna/font/logo, atau contoh event. Ukuran piksel memakai standar Instagram: 4:5 = 1080x1350, 9:16 = 1080x1920.
+Zona teks, font, dan margin aman untuk poster promosi dari `/generate-image`. Ukuran piksel memakai standar Instagram: 4:5 = 1080x1350, 9:16 = 1080x1920.
 
-Sumber kebenaran koordinat: `layout-spec-7-2-1.json` (spec_version 2.0). Dokumen ini ringkasannya. Bukti eksekusi: `poster_renderer.py` dan contoh render V1 sampai V4.
+Sumber kebenaran koordinat: [`app/prompts/layout_spec_v2.json`](../app/prompts/layout_spec_v2.json) (`spec_version` 2.0). Dokumen ini ringkasannya.
 
-## Alur WBS
+## Alur pembuatan poster
 
-Background dibuat Gemini tanpa teks (7.2.2), routing memilih archetype (7.2.3), teks ditempel Pillow (7.2.4). Tugas 7.2.1 menentukan zona teks, font, dan margin aman supaya penempelan tidak bertabrakan dengan subjek gambar. Kontrak prompt per archetype ada di JSON pada `ai_prompt_contract`.
+1. Archetype dipilih dari kata kunci judul dan tema event (`app/services/image.py`).
+2. Background dibuat Gemini tanpa teks, mengikuti `ai_prompt_contract` archetype tersebut (komposisi dan negative prompt).
+3. Teks event ditempel di atas background (`app/services/image_compose.py`).
+
+Spec ini menentukan zona teks, font, dan margin aman supaya teks tidak bertabrakan dengan subjek gambar.
 
 ## Sistem template
 
@@ -36,11 +39,6 @@ Yang tetap di semua archetype: rasio, margin aman, urutan baca logo lalu eyebrow
 
 Kecerahan diukur per zona teks, bukan rata-rata satu gambar. Scrim atas dan bawah memakai kurva ease-in-out; V2 menambah scrim radial di tengah. Semakin terang zona belakang teks, semakin pekat scrim sampai batas alpha_max archetype.
 
-## Contoh render
+## Kontrak spasial background
 
-- V1 4:5 dan 9:16: Renderer-Test-V1_EDITORIAL_DARK-4x5.png, Renderer-Test-V1_EDITORIAL_DARK-9x16.png
-- V2 4:5: Renderer-Test-V2_ATMOSPHERIC_CENTER-4x5.png
-- V3 4:5: Renderer-Test-V3_BOTANICAL_LIGHT-4x5-fixed.png
-- V4 4:5: Renderer-Test-V4_SPLIT_PANEL-4x5-fixed3.png
-
-Semua teks event pada contoh adalah placeholder untuk bukti template, bukan event Javara asli. Background produksi wajib mengikuti kontrak spasial archetype-nya; background yang melanggar kontrak akan menabrak zona teks.
+Background produksi wajib mengikuti kontrak spasial archetype-nya; background yang melanggar kontrak akan menabrak zona teks.
