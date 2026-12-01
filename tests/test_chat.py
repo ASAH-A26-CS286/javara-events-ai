@@ -120,14 +120,17 @@ def test_chat_cara_daftar_includes_registration_link(client):
     assert "https://javara-events.web.app/events/evt_001" in body["reply"]
 
 
-def test_chat_info_javara_returns_template_on_rag_route(client):
+def test_chat_info_javara_without_index_falls_back_to_template(client):
+    # conftest points CHROMA_DIR nowhere, so the RAG chain has no index.
     response = _chat(client, "Javara jual apa aja sih?")
 
     body = response.json()
     assert body["intent"] == "info_javara"
     assert body["route"] == "rag"
-    assert body["model_used"] == "mock"
-    assert "Kemang" in body["reply"]
+    assert body["model_used"] == "template"
+    assert body["fallback_used"] is True
+    assert "sedang sibuk" in body["reply"]
+    assert "admin" in body["reply"]
 
 
 def test_chat_info_javara_invites_to_nearest_event(client):

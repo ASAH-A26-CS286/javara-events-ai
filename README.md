@@ -120,13 +120,60 @@ uv run python -m eval.try_rag --provider gemini                  # prompt end to
 The index is built before the image and copied into it, so the container never
 embeds documents at startup. `/health` reports `rag_index: true` once it loads.
 The prompt (`app/prompts/rag_v1.txt` + `rag_fewshot_v1.yaml`) is the same for
-the SLM and Gemini. `/chat` still answers `info_javara` with a template until
-the generation chain (SLM → Gemini → template) is wired in.
+the SLM and Gemini.
+
+## Chat (`/chat`)
+
+`/chat` classifies the message, then routes it (`app/services/chat.py`):
+
+| Intent | Route | Answer | LLM |
+|---|---|---|---|
+| confidence < threshold | `clarification` | Ask to rephrase, list what the bot can help with | no |
+| `tanya_event` | `event_context` | Event data from the BE `event_context`, times in WIB | no |
+| `cara_daftar` | `template` | Steps + registration link | no |
+| `info_javara` | `rag` | RAG answer (below) | yes |
+| `hubungi_admin` | `escalate` | Telegram: `escalate_to_admin: true`; web: points to the Telegram bot | no |
+| `di_luar_konteks` | `out_of_scope` | Polite decline | no |
+
+Only `info_javara` uses an LLM, so the other routes keep working when every
+provider is down. `info_javara` answer chain (`rag.answer_question()`), within
+a 27 s deadline (BE timeout 30 s − 3 s):
+
+1. Embed the question (Gemini, 3 s) and retrieve from ChromaDB. No relevant
+   chunk → "belum punya informasi, hubungi admin" without calling an LLM
+   (`model_used: "template"`, `fallback_used: false`).
+2. Self-hosted SLM (`javara-events-slm`, 17 s, enough for a cold start) →
+   Gemini `GEMINI_MODEL` (8 s) → template "layanan sedang sibuk, hubungi
+   admin". Output that is empty after clean-up counts as a failure.
+3. A missing index or a failed embedding also ends in that template.
+
+Every reply ends with the invitation to the nearest event (Javara Store
+Kemang first), built from `event_context`. `model_used` is the SLM tag, the
+Gemini model, or `template`; `fallback_used` is `true` whenever the first
+step did not answer. Steps and outcomes are logged per request. Without
+`SLM_URL`, Gemini is the first step.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SLM_URL` | unset | SLM service URL; unset = no SLM step |
+| `SLM_MODEL` | `gemma4:e2b` | Ollama model tag; must match the SLM image |
+| `SLM_USE_ID_TOKEN` | `false` | `true` on Cloud Run (private SLM service) |
+| `CHAT_DEADLINE_SECONDS` | `27` | Total budget of `/chat` |
+| `RAG_SLM_TIMEOUT_SECONDS` | `17` | SLM step |
+| `RAG_GEMINI_TIMEOUT_SECONDS` | `8` | Gemini step |
+
+## SLM service (`slm/`)
+
+`javara-events-slm` is Ollama with the model baked into the image, deployed
+as its own private Cloud Run service. Only this service may invoke it (IAM
+`roles/run.invoker`, ID token sent by `app/providers/slm.py`). Build, deploy,
+the private-access check, warm-up, and how to compare candidate models are in
+[`slm/README.md`](slm/README.md).
 
 ## Mock classifiers (temporary)
 
-`/predict-intent`, `/predict-sentiment`, and `/chat` currently run on a
-keyword-based mock (`app/services/mock_classifier.py`) so the back-end can
+`/predict-intent`, `/predict-sentiment`, and the intent step of `/chat`
+currently run on a keyword-based mock (`app/services/mock_classifier.py`) so the back-end can
 integrate before the dataset lands. Mock responses carry
 `model_used: "mock"` and the same shape as the real ones, so the back-end
 needs no change when the models land. The mock will be replaced by the
@@ -190,8 +237,9 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Tests never call Gemini: providers are replaced with fakes (see
-`tests/test_caption.py`, `tests/test_image.py`). The fallback-chain tests in
+Tests never call Gemini or the SLM: providers and the image compositor are 
+replaced with fakes (see `tests/test_caption.py`, `tests/test_image.py`, 
+`tests/test_rag_chain.py`, `tests/test_slm.py`) . The fallback-chain tests in
 `tests/test_image.py` also fake the compositor; `tests/test_image_compose.py`
 runs the real one.
 
@@ -209,6 +257,7 @@ runs the real one.
   `SOURCE.md`)
 - `app/ml/`, `app/nlp/` — model training and text preprocessing (planned)
 - `rag/` — knowledge-base chunking and index build (build time); `rag/chroma/` is the built index
+- `slm/` — the `javara-events-slm` service (Ollama Dockerfile, deploy guide); deployed separately
 - `eval/` — evaluation scripts (RAG prompt trial, later the 15-question SLM vs Gemini test)
 - `docs/` — design notes ([poster template layout](docs/poster-template-layout.md) for 4:5 and 9:16)
 - `tests/` — pytest suite; `tests/fixtures/kb/` holds dummy knowledge-base

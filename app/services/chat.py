@@ -1,18 +1,22 @@
-"""Reply routing for POST /chat (mock-backed).
+"""Reply routing for POST /chat.
 
 Routing follows the API contract:
 - confidence below threshold -> clarification (no LLM)
 - tanya_event -> answer from event_context (rule-based, no LLM)
 - cara_daftar -> template + registration link
-- info_javara -> rag route; template answer until RAG is ready
+- info_javara -> RAG: SLM -> Gemini -> template (app/services/rag.py)
 - hubungi_admin -> escalate (Telegram: forward; web: redirect to the bot)
 - di_luar_konteks -> polite decline (no LLM)
+
+Only info_javara calls an LLM, so the other four intents keep working when
+every LLM provider is down.
 
 Event times in replies are written in WIB.
 """
 
 from dataclasses import dataclass
 
+from app.core.config import Settings
 from app.core.dates import format_wib
 from app.schemas.chat import (
     Channel,
@@ -22,7 +26,8 @@ from app.schemas.chat import (
     UpcomingEventItem,
 )
 from app.schemas.intent import Intent
-from app.services.mock_classifier import CONFIDENCE_THRESHOLD, MOCK_MODEL_USED
+from app.services import rag
+from app.services.mock_classifier import CONFIDENCE_THRESHOLD
 
 _CLARIFY_REPLY = (
     "Maaf, saya belum yakin maksud pertanyaan Anda. Bisa ditulis ulang "
@@ -34,12 +39,6 @@ _CARA_DAFTAR_REPLY = (
     "Untuk mendaftar event, buka halaman event di website Javara, isi formulir "
     "pendaftaran (nama dan kontak), lalu kirim. Pendaftaran gratis dan tanpa tiket. "
     "Setelah berhasil, Anda akan melihat halaman sukses pendaftaran."
-)
-
-_INFO_JAVARA_REPLY = (
-    "Javara adalah UMKM pangan yang memasarkan produk natural, organik, dan artisan "
-    "dari berbagai daerah di Indonesia. Flagship store kami ada di Kemang, Jakarta "
-    "Selatan. Untuk pertanyaan lebih lanjut, silakan hubungi admin."
 )
 
 _DI_LUAR_KONTEKS_REPLY = (
@@ -64,6 +63,7 @@ class ChatRouting:
     route: ChatRoute
     model_used: str
     escalate_to_admin: bool = False
+    fallback_used: bool = False
 
 
 def _describe_event(event: EventContextItem | UpcomingEventItem) -> str:
@@ -123,21 +123,18 @@ def _cara_daftar_reply(event_context: EventContext) -> str:
     return _CARA_DAFTAR_REPLY
 
 
-def _info_javara_reply(event_context: EventContext) -> str:
-    if event_context.upcoming_events:
-        nearest = _describe_event(event_context.upcoming_events[0])
-        return (
-            _INFO_JAVARA_REPLY + f" Yuk mampir juga ke event terdekat kami: {nearest}!"
-        )
-    return _INFO_JAVARA_REPLY
-
-
-def build_reply(
+async def build_reply(
+    *,
+    message: str,
     intent: Intent,
     confidence: float,
     channel: Channel,
     event_context: EventContext,
+    rag_index: rag.RagIndex | None,
+    settings: Settings,
+    deadline: float,
 ) -> ChatRouting:
+    """deadline: seconds left for the reply; only the RAG route needs it."""
     if confidence < CONFIDENCE_THRESHOLD:
         return ChatRouting(
             reply=_CLARIFY_REPLY, route=ChatRoute.CLARIFICATION, model_used="template"
@@ -155,10 +152,14 @@ def build_reply(
             model_used="template",
         )
     if intent is Intent.INFO_JAVARA:
+        result = await rag.answer_question(
+            message, event_context, rag_index, settings, deadline=deadline
+        )
         return ChatRouting(
-            reply=_info_javara_reply(event_context),
+            reply=result.reply,
             route=ChatRoute.RAG,
-            model_used=MOCK_MODEL_USED,
+            model_used=result.model_used,
+            fallback_used=result.fallback_used,
         )
     if intent is Intent.HUBUNGI_ADMIN:
         if channel is Channel.TELEGRAM:
