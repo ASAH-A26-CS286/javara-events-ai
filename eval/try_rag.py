@@ -4,12 +4,14 @@ The prompt is identical for every provider, so Gemini and SLM candidates can be
 compared on the same retrieval results:
 
     uv run python -m eval.try_rag --provider gemini
-    uv run python -m eval.try_rag --provider ollama --model qwen2.5:3b --cpu
-    uv run python -m eval.try_rag --provider ollama --model gemma3:4b --cpu --out eval/out/gemma.csv
+    uv run python -m eval.try_rag --provider ollama --model gemma4:e2b --cpu
+    uv run python -m eval.try_rag --provider ollama --model qwen2.5:3b --cpu --out eval/out/qwen.csv
 
-`--cpu` forces Ollama to run on CPU (num_gpu 0), like Cloud Run. The Ollama URL
-defaults to http://localhost:11434; this script calls it without an ID token,
-so it only talks to a local Ollama, not to the private Cloud Run service.
+`--cpu` forces Ollama to run on CPU (num_gpu 0), like Cloud Run. Ollama is
+called through app.providers.slm with the same generation options as /chat.
+The URL defaults to http://localhost:11434 and is called without an ID token,
+so this script only talks to a local Ollama, not to the private Cloud Run
+service.
 """
 
 import argparse
@@ -18,10 +20,8 @@ import csv
 import time
 from pathlib import Path
 
-import httpx
-
 from app.core.config import get_settings
-from app.providers import gemini
+from app.providers import gemini, slm
 from app.schemas.chat import EventContext
 from app.services import rag
 
@@ -45,21 +45,13 @@ def _read_questions(path: Path) -> list[str]:
 
 
 async def _ollama(prompt: str, model: str, url: str, cpu: bool) -> str:
-    options: dict = {"temperature": 0.2, "num_ctx": 4096}
-    if cpu:
-        options["num_gpu"] = 0
-    async with httpx.AsyncClient(timeout=180) as client:
-        response = await client.post(
-            f"{url.rstrip('/')}/api/generate",
-            json={
-                "model": model,
-                "prompt": prompt,
-                "stream": False,
-                "options": options,
-            },
-        )
-        response.raise_for_status()
-        return response.json()["response"]
+    return await slm.generate(
+        prompt,
+        model=model,
+        base_url=url,
+        timeout=180,  # generous: a cold first call loads the model
+        extra_options={"num_gpu": 0} if cpu else None,
+    )
 
 
 async def _answer(args, index: rag.RagIndex, question: str) -> dict:
@@ -123,7 +115,7 @@ def main() -> None:
     settings = get_settings()
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--provider", choices=["gemini", "ollama"], default="gemini")
-    parser.add_argument("--model", help="Ollama model tag, e.g. qwen2.5:3b")
+    parser.add_argument("--model", help="Ollama model tag, e.g. gemma4:e2b")
     parser.add_argument("--ollama-url", default="http://localhost:11434")
     parser.add_argument("--cpu", action="store_true", help="force Ollama onto the CPU")
     parser.add_argument("--questions", type=Path, default=Path("eval/rag_smoke.txt"))
