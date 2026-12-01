@@ -1,11 +1,11 @@
-from enum import Enum
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.common import MAX_INTENT_TEXT_LENGTH, TextRequest
 
 
-class Intent(str, Enum):
+class Intent(StrEnum):
     """What the participant wants."""
 
     TANYA_EVENT = "tanya_event"
