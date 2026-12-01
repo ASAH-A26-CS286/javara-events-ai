@@ -13,11 +13,12 @@ key. The front-end never calls it directly.
 uv sync --group dev
 ```
 
-Create a `.env` file (gitignored) with at least:
+Copy the template to `.env` (gitignored) and fill in at least
+`INTERNAL_API_KEY` and `GEMINI_API_KEY`. The other variables have working
+defaults:
 
-```env
-INTERNAL_API_KEY=your-internal-api-key
-GEMINI_API_KEY=your-gemini-api-key
+```bash
+cp .env.template .env
 ```
 
 Then run:
@@ -26,7 +27,8 @@ Then run:
 uv run uvicorn app.main:app --reload
 ```
 
-API docs (Swagger) at http://127.0.0.1:8000/docs (disabled in production).
+API docs (Swagger) at http://127.0.0.1:8000/docs. In production both `/docs`
+and `/openapi.json` are turned off.
 
 ## Endpoints
 
@@ -35,16 +37,18 @@ API docs (Swagger) at http://127.0.0.1:8000/docs (disabled in production).
 | `GET /health` | none | Liveness + loaded models |
 | `POST /predict-intent` | `X-API-Key` | Classify a participant message into one of 5 intents |
 | `POST /predict-sentiment` | `X-API-Key` | Classify feedback sentiment (`positive` / `negative`) |
-| `POST /predict-sentiment/batch` | `X-API-Key` | Classify up to 100 feedback items (seed backfill) |
+| `POST /predict-sentiment/batch` | `X-API-Key` | Classify up to 100 feedback items in one call (bulk labelling) |
 | `POST /chat` | `X-API-Key` | Route a message by intent and reply |
 | `POST /generate-caption` | `X-API-Key` | Promotional caption for an event (Gemini, template fallback) |
 | `POST /generate-image` | `X-API-Key` | Promotional posters, 4:5 and 9:16 (Gemini, default-background fallback) |
 
 Request/response shapes follow the API contract
 (`javara-events-pm`, `api-contract.md`). Errors use the standard
-envelope (`success: false`, `error.code`, `meta.timestamp`): `401`
-`UNAUTHORIZED`, `422` `VALIDATION_ERROR`, `500` `INTERNAL_SERVER_ERROR`,
-`503` `MODEL_NOT_READY`.
+envelope (`success: false`, `error.code`, `meta.timestamp`), documented in
+`/docs` as `ErrorResponse`: `401` `UNAUTHORIZED`, `422` `VALIDATION_ERROR`,
+`500` `INTERNAL_SERVER_ERROR`. `503` `MODEL_NOT_READY` is reserved for a model
+or RAG index that is not loaded; nothing returns it yet while the classifiers
+are mocks.
 
 Intents: `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`,
 `di_luar_konteks`.
@@ -128,6 +132,56 @@ integrate before the dataset lands. Mock responses carry
 needs no change when the models land. The mock will be replaced by the
 trained intent and sentiment models. Mock confidence is not a model metric.
 
+## Intent and sentiment models
+
+> **Not trained yet.** This section is the template for the results. Fill it
+> in once the labelled datasets from `javara-events-data` land.
+
+Both classifiers are trained in this repo (`app/ml/`, preprocessing in
+`app/nlp/`). They do not use a ready-made pretrained model, AutoML, or a
+proprietary LLM API.
+
+### Data
+
+| | Intent | Sentiment |
+|---|---|---|
+| Source | `javara-events-data` (file: _TBD_) | `javara-events-data` (file: _TBD_) |
+| Rows (train / test) | _TBD_ | _TBD_ |
+| Classes | `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`, `di_luar_konteks` | `positive`, `negative` |
+| Class balance | _TBD (count per class)_ | _TBD (count per class)_ |
+| Split | _TBD (e.g. stratified 80/20, fixed seed)_ | _TBD_ |
+
+### Preprocessing
+
+_TBD: list the steps in order (e.g. lowercase, slang normalization,
+punctuation and number handling, TF-IDF settings), plus how class imbalance
+was handled if it was._
+
+### Model comparison
+
+Metric: **F1-macro** on the same test split for every candidate.
+
+**Intent**
+
+| Model / configuration | F1-macro | Accuracy | Notes |
+|---|---|---|---|
+| _Candidate A_ | _TBD_ | _TBD_ | |
+| _Candidate B_ | _TBD_ | _TBD_ | |
+
+**Sentiment**
+
+| Model / configuration | F1-macro | Accuracy | Notes |
+|---|---|---|---|
+| _Candidate A_ | _TBD_ | _TBD_ | |
+| _Candidate B_ | _TBD_ | _TBD_ | |
+
+### Chosen models
+
+- **Intent:** _TBD (model + why: score, per-class errors, size, latency)_
+- **Sentiment:** _TBD_
+
+Training command and the model artifact location: _TBD_.
+
 ## Testing
 
 ```bash
@@ -143,7 +197,9 @@ with fakes (see `tests/test_caption.py`, `tests/test_image.py`).
 
 - `app/api/routes/` — HTTP endpoints (thin: validate, call a service, respond)
 - `app/schemas/` — Pydantic request/response contracts
-- `app/services/` — intent/sentiment/chat logic (mock now, models later)
+- `app/services/` — endpoint logic: intent/sentiment classifier and chat
+  routing (mock for now), caption, image generation and text compositing,
+  RAG retrieval, and the shared fallback helper
 - `app/core/` — settings, logging, middleware, API-key auth, error envelope
 - `app/providers/`, `app/prompts/` — generative-AI providers, prompts, and
   the poster layout spec
@@ -152,3 +208,46 @@ with fakes (see `tests/test_caption.py`, `tests/test_image.py`).
 - `app/ml/`, `app/nlp/` — model training and text preprocessing (planned)
 - `rag/` — knowledge-base chunking and index build (build time); `rag/chroma/` is the built index
 - `eval/` — evaluation scripts (RAG prompt trial, later the 15-question SLM vs Gemini test)
+- `docs/` — design notes ([poster template layout](docs/poster-template-layout.md) for 4:5 and 9:16)
+- `tests/` — pytest suite; `tests/fixtures/kb/` holds dummy knowledge-base
+  documents
+
+## Sources
+
+### APIs and models
+
+| Name | Used for | Link |
+|---|---|---|
+| Gemini `gemini-3.5-flash-lite` | Caption generation, RAG answer trial | https://ai.google.dev/gemini-api/docs |
+| Gemini `gemini-3.1-flash-image`, `gemini-2.5-flash-image` | Poster backgrounds (main and backup) | https://ai.google.dev/gemini-api/docs/image-generation |
+| Gemini `gemini-embedding-001` | RAG embeddings | https://ai.google.dev/gemini-api/docs/embeddings |
+
+### Data and assets
+
+- **Knowledge base (RAG):** supplied by the Data Science team
+  (`javara-events-data`); each document lists its own `source`.
+  `tests/fixtures/kb/` is made-up sample data for tests only.
+- **Intent and sentiment datasets:** supplied by the Data Science team
+  (`javara-events-data`); see [Intent and sentiment models](#intent-and-sentiment-models).
+- **Brand profile** (`app/prompts/brand_profile_v1.yaml`): the Javara x
+  Dicoding use-case document, public media articles about Javara, and an
+  analysis of public Instagram posts. Each point in the file names its
+  source.
+- **Default poster backgrounds:** AI-generated with Gemini; details in
+  [`app/assets/backgrounds/SOURCE.md`](app/assets/backgrounds/SOURCE.md).
+
+### Libraries
+
+| Library | License | Used for |
+|---|---|---|
+| [FastAPI](https://github.com/fastapi/fastapi) | MIT | HTTP API and `/docs` |
+| [Uvicorn](https://github.com/encode/uvicorn) | BSD-3-Clause | ASGI server |
+| [Pydantic](https://github.com/pydantic/pydantic) and [pydantic-settings](https://github.com/pydantic/pydantic-settings) | MIT | Request/response schemas, settings from `.env` |
+| [google-genai](https://github.com/googleapis/python-genai) | Apache-2.0 | Gemini client (text, image, embedding) |
+| [ChromaDB](https://github.com/chroma-core/chroma) | Apache-2.0 | Vector store for RAG |
+| [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | HTTP client |
+| [PyYAML](https://github.com/yaml/pyyaml) | MIT | Prompt, few-shot, and brand-profile files |
+| [pytest](https://github.com/pytest-dev/pytest), [pytest-asyncio](https://github.com/pytest-dev/pytest-asyncio) | MIT, Apache-2.0 | Tests |
+| [Ruff](https://github.com/astral-sh/ruff) | MIT | Lint and format |
+| [pre-commit](https://github.com/pre-commit/pre-commit) | MIT | Git hooks |
+| [uv](https://github.com/astral-sh/uv) | MIT / Apache-2.0 | Dependency management and Docker build |

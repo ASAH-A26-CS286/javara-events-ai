@@ -11,7 +11,15 @@ router = APIRouter(tags=["health"])
 _NOT_LOADED = {"intent": False, "sentiment": False, "rag_index": False}
 
 
-@router.get("/health", response_model=HealthResponse)
+@router.get(
+    "/health",
+    summary="Liveness check and loaded models",
+    description=(
+        "No API key needed. `status` is `ok` while the process is up; "
+        "`models_loaded` shows which models finished loading at startup."
+    ),
+    response_model=HealthResponse,
+)
 def health(request: Request):
     loaded = getattr(request.app.state, "models_loaded", _NOT_LOADED)
     return HealthResponse(

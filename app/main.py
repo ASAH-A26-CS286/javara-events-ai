@@ -20,6 +20,29 @@ from app.core.logging import setup_logging
 from app.core.middleware import add_request_logging
 from app.services.rag import load_index as load_rag_index
 
+OPENAPI_TAGS = [
+    {"name": "health", "description": "Liveness and which models are loaded."},
+    {
+        "name": "intent",
+        "description": "Intent classification of participant messages (5 classes).",
+    },
+    {
+        "name": "sentiment",
+        "description": "Sentiment classification of participant feedback.",
+    },
+    {
+        "name": "generate",
+        "description": (
+            "Promotional content drafts (caption and posters). Every result is an "
+            "AI draft that an admin must review before publishing."
+        ),
+    },
+    {
+        "name": "chat",
+        "description": "Participant chat ('Tanya Javara'), routed by intent.",
+    },
+]
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -44,7 +67,10 @@ def create_app() -> FastAPI:
         version=APP_VERSION,
         description=APP_DESCRIPTION,
         lifespan=lifespan,
+        openapi_tags=OPENAPI_TAGS,
         docs_url=None if settings.is_production else "/docs",
+        redoc_url=None,
+        openapi_url=None if settings.is_production else "/openapi.json",
     )
 
     # Standard error envelope from the API contract.
