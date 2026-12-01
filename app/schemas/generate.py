@@ -1,7 +1,7 @@
 """Promotional content generation contracts."""
 
 from datetime import datetime
-from enum import Enum
+from enum import StrEnum
 from typing import Any, Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -27,7 +27,7 @@ _EXAMPLE_EVENT = {
 }
 
 
-class LocationType(str, Enum):
+class LocationType(StrEnum):
     JAVARA_STORE_KEMANG = "javara_store_kemang"
     PARTNER_LOCATION = "partner_location"
 
@@ -101,7 +101,7 @@ class GenerateCaptionResponse(BaseModel):
     latency_ms: int = Field(..., ge=0)
 
 
-class ImageRatio(str, Enum):
+class ImageRatio(StrEnum):
     PORTRAIT_4_5 = "4:5"  # Instagram feed
     STORY_9_16 = "9:16"  # Instagram story / reels
 
@@ -160,7 +160,7 @@ class GenerateImageRequest(BaseModel):
         return value
 
 
-class ImageStatus(str, Enum):
+class ImageStatus(StrEnum):
     SUCCESS = "success"
     FAILED = "failed"
 

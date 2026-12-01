@@ -1,4 +1,4 @@
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -7,12 +7,12 @@ from app.schemas.common import MAX_CHAT_MESSAGE_LENGTH, clean_text
 from app.schemas.intent import Intent
 
 
-class Channel(str, Enum):
+class Channel(StrEnum):
     WEB = "web"
     TELEGRAM = "telegram"
 
 
-class ChatRoute(str, Enum):
+class ChatRoute(StrEnum):
     """How /chat answered."""
 
     EVENT_CONTEXT = "event_context"
