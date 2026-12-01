@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, status
 
+from app.schemas.common import error_responses
 from app.schemas.generate import (
     GenerateCaptionRequest,
     GenerateCaptionResponse,
@@ -32,11 +33,17 @@ async def generate_caption(request: GenerateCaptionRequest) -> GenerateCaptionRe
     summary="Generate promotional images (4:5 and 9:16)",
     description=(
         "Draft posters as base64 PNG, one per ratio, in `ratios` order. Chain per "
-        "ratio: Gemini -> Gemini backup -> default background, then event text "
-        "(WIB) is composited on top. HTTP 200 while at least one ratio succeeds "
-        '(others `status: "failed"`); 500 if all fail.'
+        "ratio: Gemini -> Gemini backup -> default background, then the background "
+        "is cropped and resized to the ratio's canvas. HTTP 200 while at least one "
+        'ratio succeeds (others `status: "failed"`); 500 if all fail.\n\n'
+        "**Background only for now:** the event text layer (title, WIB date and "
+        "time, location, collaborator) is not composited yet."
     ),
     response_model=GenerateImageResponse,
+    responses=error_responses(
+        500,
+        status_500="Every requested ratio failed, or an unexpected server error.",
+    ),
 )
 async def generate_image(request: GenerateImageRequest) -> GenerateImageResponse:
     response = await image.generate_images(request)

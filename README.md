@@ -84,10 +84,10 @@ run in parallel within a 42 s deadline (BE timeout 45 s − 3 s). Per ratio:
    (`app/assets/backgrounds/`, made for `V1_EDITORIAL_DARK`). Prompt: `app/prompts/image_v1.txt` plus the
    archetype's composition and negative prompt; it asks for a text-free
    background, and `is_regenerate: true` adds a variation.
-3. **Text compositing** (`app/services/image_compose.py`, 3 s budget). Places
-   the event title, WIB date and time, location, and collaborator on the
-   background. If it fails on a Gemini background, it is retried once on the
-   default background.
+3. **Compositing** (`app/services/image_compose.py`, Pillow, 3 s budget).
+   Center-crops and resizes the background to the canvas and encodes it as
+   PNG. If the background is unreadable or the result is over 5 MB, it is
+   retried once on the default background.
 
 `model_used` and `fallback_used` are reported per image
 (`model_used: "default-background"` for the last step). Provider errors,
@@ -96,9 +96,9 @@ least one ratio succeeds, a ratio whose every step failed has
 `status: "failed"` with `error.code: "IMAGE_PIPELINE_FAILED"`, and the
 response is `500` only when every ratio fails. Each image is at most 5 MB.
 
-> **Not finished yet:** `compose()` is still a stub, so the endpoint currently
-> returns `500` for every request. The fallback chain and response shape are
-> covered by tests with a fake compositor.
+> **Background only for now:** the event text layer (title, WIB date and
+> time, location, collaborator, logo, placed per archetype) is on hold, so
+> posters do not show the event details yet.
 
 Model names can be changed with `GEMINI_IMAGE_MODEL` and
 `GEMINI_IMAGE_FALLBACK_MODEL`.
@@ -190,15 +190,17 @@ uv run ruff check .
 uv run ruff format --check .
 ```
 
-Tests never call Gemini: providers and the image compositor are replaced
-with fakes (see `tests/test_caption.py`, `tests/test_image.py`).
+Tests never call Gemini: providers are replaced with fakes (see
+`tests/test_caption.py`, `tests/test_image.py`). The fallback-chain tests in
+`tests/test_image.py` also fake the compositor; `tests/test_image_compose.py`
+runs the real one.
 
 ## Project layout
 
 - `app/api/routes/` — HTTP endpoints (thin: validate, call a service, respond)
 - `app/schemas/` — Pydantic request/response contracts
 - `app/services/` — endpoint logic: intent/sentiment classifier and chat
-  routing (mock for now), caption, image generation and text compositing,
+  routing (mock for now), caption, image generation and compositing,
   RAG retrieval, and the shared fallback helper
 - `app/core/` — settings, logging, middleware, API-key auth, error envelope
 - `app/providers/`, `app/prompts/` — generative-AI providers, prompts, and
@@ -247,6 +249,7 @@ with fakes (see `tests/test_caption.py`, `tests/test_image.py`).
 | [ChromaDB](https://github.com/chroma-core/chroma) | Apache-2.0 | Vector store for RAG |
 | [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | HTTP client |
 | [PyYAML](https://github.com/yaml/pyyaml) | MIT | Prompt, few-shot, and brand-profile files |
+| [Pillow](https://github.com/python-pillow/Pillow) | MIT-CMU | Fitting poster backgrounds to the canvas, PNG encoding |
 | [pytest](https://github.com/pytest-dev/pytest), [pytest-asyncio](https://github.com/pytest-dev/pytest-asyncio) | MIT, Apache-2.0 | Tests |
 | [Ruff](https://github.com/astral-sh/ruff) | MIT | Lint and format |
 | [pre-commit](https://github.com/pre-commit/pre-commit) | MIT | Git hooks |
