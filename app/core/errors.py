@@ -11,8 +11,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.dates import utc_now_iso
 
-# HTTP status -> error.code. 501 is temporary: the /generate-* stubs
-# disappear when the real endpoints land.
+# HTTP status -> error.code. 503 MODEL_NOT_READY is for a model or RAG index
+# that is not loaded; nothing returns it yet while the classifiers are mocks.
 ERROR_CODES: dict[int, str] = {
     status.HTTP_400_BAD_REQUEST: "BAD_REQUEST",
     status.HTTP_401_UNAUTHORIZED: "UNAUTHORIZED",
@@ -21,7 +21,6 @@ ERROR_CODES: dict[int, str] = {
     status.HTTP_422_UNPROCESSABLE_CONTENT: "VALIDATION_ERROR",
     status.HTTP_429_TOO_MANY_REQUESTS: "RATE_LIMIT_EXCEEDED",
     status.HTTP_500_INTERNAL_SERVER_ERROR: "INTERNAL_SERVER_ERROR",
-    status.HTTP_501_NOT_IMPLEMENTED: "NOT_IMPLEMENTED",
     status.HTTP_503_SERVICE_UNAVAILABLE: "MODEL_NOT_READY",
 }
 

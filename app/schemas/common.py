@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -37,3 +37,89 @@ class TextRequest(BaseModel):
     @classmethod
     def _strip_text(cls, value: Any) -> Any:
         return clean_text(value)
+
+
+# Error envelope. Documents what app.core.errors.error_body() returns, so
+# /docs shows the real error shape instead of FastAPI's default 422 body.
+
+
+class ErrorDetail(BaseModel):
+    field: str = Field(..., description="Dotted path of the invalid field.")
+    reason: str = Field(..., description="Why the value was rejected.")
+
+
+class ErrorInfo(BaseModel):
+    code: str = Field(
+        ...,
+        description=(
+            "Machine-readable code: UNAUTHORIZED, VALIDATION_ERROR, "
+            "INTERNAL_SERVER_ERROR."
+        ),
+    )
+    message: str = Field(..., description="Human-readable summary.")
+    details: list[ErrorDetail] = Field(
+        default_factory=list,
+        description="One item per invalid field (VALIDATION_ERROR only).",
+    )
+
+
+class ErrorMeta(BaseModel):
+    timestamp: str = Field(..., description="ISO 8601 UTC with milliseconds.")
+
+
+class ErrorResponse(BaseModel):
+    """Error envelope used by every error response of this service."""
+
+    success: Literal[False] = Field(default=False, description="Always false.")
+    error: ErrorInfo
+    meta: ErrorMeta
+
+
+_ERROR_EXAMPLES: dict[int, tuple[str, str, str, list[dict[str, str]]]] = {
+    401: (
+        "Missing or invalid `X-API-Key` header.",
+        "UNAUTHORIZED",
+        "Missing or invalid API key",
+        [],
+    ),
+    422: (
+        "Request body failed validation.",
+        "VALIDATION_ERROR",
+        "Request validation failed",
+        [{"field": "text", "reason": "Field required"}],
+    ),
+    500: (
+        "Unexpected server error.",
+        "INTERNAL_SERVER_ERROR",
+        "Internal server error",
+        [],
+    ),
+}
+
+
+def error_responses(*statuses: int, **descriptions: str) -> dict[int | str, Any]:
+    """OpenAPI `responses` entries for the given error statuses.
+
+    A description can be overridden per status, e.g. `status_500="..."`.
+    """
+    responses: dict[int | str, Any] = {}
+    for status_code in statuses:
+        description, code, message, details = _ERROR_EXAMPLES[status_code]
+        responses[status_code] = {
+            "model": ErrorResponse,
+            "description": descriptions.get(f"status_{status_code}", description),
+            "content": {
+                "application/json": {
+                    "example": {
+                        "success": False,
+                        "error": {
+                            "code": code,
+                            "message": message,
+                            "details": details,
+                        },
+                        "meta": {"timestamp": "2026-12-01T03:00:00.000Z"},
+                    }
+                }
+            },
+        }
+    return responses

@@ -1,22 +1,43 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ModelsLoaded(BaseModel):
-    intent: bool
-    sentiment: bool
-    rag_index: bool
+    """Which models finished loading at startup."""
+
+    intent: bool = Field(
+        ..., description="Trained intent model; false while the mock is used."
+    )
+    sentiment: bool = Field(
+        ..., description="Trained sentiment model; false while the mock is used."
+    )
+    rag_index: bool = Field(..., description="ChromaDB index for info_javara answers.")
 
 
 class HealthResponse(BaseModel):
-    """GET /health.
-
-    version/revision are extra fields kept for the existing health tests
-    and Cloud Run debugging; they are not part of the contract shape.
-    """
-
-    status: str
-    service: str
+    status: str = Field(..., description="'ok' while the service is up.")
+    service: str = Field(..., description="Always 'javara-events-ai'.")
     models_loaded: ModelsLoaded
-    timestamp: str
-    version: str
-    revision: str
+    timestamp: str = Field(..., description="Server time, ISO 8601 UTC.")
+    version: str = Field(..., description="Service version.")
+    revision: str = Field(
+        ..., description="Cloud Run revision serving the request; 'local' elsewhere."
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "status": "ok",
+                    "service": "javara-events-ai",
+                    "models_loaded": {
+                        "intent": False,
+                        "sentiment": False,
+                        "rag_index": True,
+                    },
+                    "timestamp": "2026-12-01T03:00:00Z",
+                    "version": "0.1.0",
+                    "revision": "javara-events-ai-00012-abc",
+                }
+            ]
+        }
+    )
