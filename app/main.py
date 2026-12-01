@@ -18,6 +18,7 @@ from app.core.errors import (
 )
 from app.core.logging import setup_logging
 from app.core.middleware import add_request_logging
+from app.providers import slm
 from app.services.rag import load_index as load_rag_index
 
 OPENAPI_TAGS = [
@@ -50,6 +51,7 @@ async def lifespan(app: FastAPI):
     # TODO: load the trained .joblib models here, save them to app.state,
     # and set their flags to True.
     app.state.rag_index = load_rag_index(get_settings())  # None if missing
+    slm.log_configuration()
     app.state.models_loaded = {
         "intent": False,
         "sentiment": False,

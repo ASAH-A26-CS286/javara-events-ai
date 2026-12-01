@@ -166,7 +166,11 @@ step did not answer. Steps and outcomes are logged per request. Without
 
 `javara-events-slm` is Ollama with the model baked into the image, deployed
 as its own private Cloud Run service. Only this service may invoke it (IAM
-`roles/run.invoker`, ID token sent by `app/providers/slm.py`). Build, deploy,
+`roles/run.invoker`, ID token sent by `app/providers/slm.py`). Deploy it
+with `slm/deploy.sh`. The model name has one source, `ARG SLM_MODEL` in
+`slm/Dockerfile`: the script uses it for the image and for `SLM_MODEL` on this
+service, and `tests/test_slm_config.py` keeps the other defaults equal to it.
+A model or permission mismatch at runtime is logged at `ERROR`. Details,
 the private-access check, warm-up, and how to compare candidate models are in
 [`slm/README.md`](slm/README.md).
 

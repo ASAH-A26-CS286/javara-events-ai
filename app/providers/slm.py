@@ -5,14 +5,22 @@ Cloud Run invoker role can call it. On Cloud Run this service proves its
 identity with a Google ID token for the SLM URL, minted by the metadata
 server and cached until shortly before it expires. A local Ollama needs no
 token (SLM_USE_ID_TOKEN=false).
+
+/chat falls back to Gemini on any SLM failure, so a wrong configuration would
+otherwise go unnoticed. Errors that retrying cannot fix (model missing from
+the image, invoker role missing) are logged at ERROR; transient ones (timeout,
+5xx) are left to the fallback chain's WARNING.
 """
 
 import asyncio
+import logging
 import time
 
 import httpx
 
 from app.core.config import get_settings
+
+logger = logging.getLogger(__name__)
 
 _METADATA_IDENTITY_URL = (
     "http://metadata.google.internal/computeMetadata/v1/"
@@ -29,6 +37,18 @@ GENERATE_OPTIONS = {"temperature": 0.2, "num_ctx": 4096, "num_predict": 320}
 
 class SlmError(Exception):
     """SLM unreachable, rejected the call, or returned no text."""
+
+
+class SlmConfigError(SlmError):
+    """Wrong configuration on either side; retrying will not help."""
+
+
+# Ollama answers 404 when the requested model is not in the image.
+_CONFIG_HINTS = {
+    401: "ID token rejected: check SLM_USE_ID_TOKEN and the SLM service URL",
+    403: "caller lacks roles/run.invoker on the SLM service",
+    404: "model not in the SLM image: SLM_MODEL must match the image build",
+}
 
 
 class _TokenCache:
@@ -110,11 +130,26 @@ async def generate(
     except httpx.HTTPError as e:
         raise SlmError(f"slm unreachable: {type(e).__name__}") from e
 
-    if response.status_code in (401, 403):
+    status = response.status_code
+    if status in (401, 403):
         # A rejected token will not become valid by retrying with it.
         _tokens.clear()
-    if response.status_code != 200:
-        raise SlmError(f"slm error {response.status_code}")
+    if status in _CONFIG_HINTS:
+        logger.error(
+            "slm misconfigured (%d): %s",
+            status,
+            _CONFIG_HINTS[status],
+            extra={
+                "op": "slm",
+                "status": status,
+                "slm_url": url,
+                "slm_model": payload["model"],
+                "detail": _error_detail(response),
+            },
+        )
+        raise SlmConfigError(f"slm error {status}")
+    if status != 200:
+        raise SlmError(f"slm error {status}")
     try:
         text = response.json().get("response", "")
     except ValueError as e:
@@ -122,3 +157,35 @@ async def generate(
     if not text.strip():
         raise SlmError("slm returned an empty response")
     return text
+
+
+def _error_detail(response: httpx.Response) -> str:
+    """Ollama's own error message, e.g. "model 'x' not found"; short."""
+    try:
+        detail = response.json().get("error", "")
+    except ValueError:
+        detail = response.text
+    return str(detail)[:200]
+
+
+def log_configuration() -> None:
+    """One startup line saying where SLM calls go, to check after a deploy."""
+    settings = get_settings()
+    if settings.slm_url is None:
+        logger.info(
+            "SLM not configured: info_javara answers start with Gemini",
+            extra={"op": "slm", "slm_configured": False},
+        )
+        return
+    logger.info(
+        "SLM configured: %s at %s",
+        settings.slm_model,
+        settings.slm_url,
+        extra={
+            "op": "slm",
+            "slm_configured": True,
+            "slm_url": str(settings.slm_url),
+            "slm_model": settings.slm_model,
+            "slm_use_id_token": settings.slm_use_id_token,
+        },
+    )
