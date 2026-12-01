@@ -1,5 +1,7 @@
 """Ollama client: request shape, error mapping, and the Cloud Run ID token."""
 
+import logging
+
 import httpx
 import pytest
 
@@ -140,3 +142,51 @@ async def test_explicit_base_url_skips_the_token(transport, monkeypatch):
     [request] = transport["requests"]
     assert request.url.host == "localhost"
     assert "authorization" not in request.headers
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "hint"),
+    [(404, "SLM_MODEL must match"), (403, "run.invoker"), (401, "ID token")],
+)
+async def test_config_errors_are_logged_at_error(transport, caplog, status, hint):
+    transport["handler"] = lambda request: httpx.Response(
+        status, json={"error": "model 'gemma4:e2b' not found"}
+    )
+
+    with (
+        caplog.at_level(logging.WARNING, logger="app.providers.slm"),
+        pytest.raises(slm.SlmConfigError),
+    ):
+        await slm.generate("Pertanyaan?")
+
+    [record] = caplog.records
+    assert record.levelno == logging.ERROR
+    assert hint in record.getMessage()
+    assert record.slm_model == get_settings().slm_model
+    assert "not found" in record.detail
+
+
+@pytest.mark.asyncio
+async def test_transient_errors_are_not_logged_here(transport, caplog):
+    # 5xx and timeouts are the fallback chain's business (WARNING there).
+    transport["handler"] = lambda request: httpx.Response(503)
+
+    with (
+        caplog.at_level(logging.WARNING, logger="app.providers.slm"),
+        pytest.raises(slm.SlmError) as excinfo,
+    ):
+        await slm.generate("Pertanyaan?")
+
+    assert not isinstance(excinfo.value, slm.SlmConfigError)
+    assert caplog.records == []
+
+
+def test_startup_log_names_the_model(caplog):
+    with caplog.at_level(logging.INFO, logger="app.providers.slm"):
+        slm.log_configuration()
+
+    [record] = caplog.records
+    assert record.slm_configured is True
+    assert record.slm_model == get_settings().slm_model
+    assert record.slm_url.startswith(SLM_URL)

@@ -1,0 +1,17 @@
+# Builds the SLM image with the model passed in by slm/deploy.sh.
+# `gcloud run deploy --source` cannot pass build args, hence this file.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --build-arg
+      - SLM_MODEL=${_SLM_MODEL}
+      - --tag
+      - ${_IMAGE}
+      - .
+images:
+  - ${_IMAGE}
+# Pulling the model makes the build longer than a usual image.
+timeout: 1800s
+options:
+  logging: CLOUD_LOGGING_ONLY

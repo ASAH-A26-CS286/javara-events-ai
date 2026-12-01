@@ -18,15 +18,24 @@ free tier has a tight daily quota. Gemini stays as the fallback.
 
 ## Model
 
-The model is set in two places, which must match:
+Both services need the model name: this image pulls the model at build
+time, and `javara-events-ai` names it in every request (`SLM_MODEL`). The
+single source is **`ARG SLM_MODEL` in `slm/Dockerfile`**:
 
-| Where | Setting |
+| Where | How it stays in sync |
 |---|---|
-| This image | `--build-arg SLM_MODEL=...` (default `gemma4:e2b`) |
-| `javara-events-ai` | `SLM_MODEL=...` |
+| SLM image | `slm/deploy.sh` reads the `ARG` and passes it as `--build-arg` |
+| `SLM_MODEL` on the deployed AI service | `slm/deploy.sh` sets it to the same value |
+| `slm_model` default in `app/core/config.py`, `.env.template` | `tests/test_slm_config.py` fails if they differ from the `ARG` |
 
-If they differ, Ollama answers `404 model not found`, and `/chat` falls back
-to Gemini (`fallback_used: true`) and logs the error.
+To change the model, edit the `ARG`, the `config.py` default, and
+`.env.template` (the test lists what is off), then run `slm/deploy.sh`.
+
+If the names still differ at runtime, Ollama answers `404`. `/chat` then
+falls back to Gemini (`fallback_used: true`), and `app.providers.slm` logs an
+`ERROR` "slm misconfigured" with the requested model. A `401`/`403`
+(missing invoker role) is logged the same way. At startup the AI service
+logs which SLM URL and model it will call.
 
 ### Chosen model: `gemma4:e2b`
 
@@ -49,45 +58,31 @@ the main README.
 
 ## Deploy to Cloud Run
 
+`javara-events-ai` must be deployed first (the script grants its service
+account the invoker role and updates its env vars).
+
 ```bash
-REGION=asia-southeast2
-PROJECT=$(gcloud config get-value project)
-# Runtime service account of javara-events-ai (the default compute SA if none was set):
-AI_SA=$(gcloud run services describe javara-events-ai --region $REGION \
-  --format 'value(spec.template.spec.serviceAccountName)')
-
-# Build with Cloud Build from this folder and deploy, private.
-gcloud run deploy javara-events-slm \
-  --source slm \
-  --region $REGION \
-  --no-allow-unauthenticated \
-  --port 8080 \
-  --cpu 4 --memory 8Gi \
-  --cpu-boost \
-  --min-instances 0 --max-instances 1 \
-  --concurrency 4 \
-  --timeout 120
-
-# Allow only the AI service to invoke it.
-gcloud run services add-iam-policy-binding javara-events-slm \
-  --region $REGION \
-  --member "serviceAccount:$AI_SA" \
-  --role roles/run.invoker
-
-# Point the AI service at it.
-SLM_URL=$(gcloud run services describe javara-events-slm --region $REGION \
-  --format 'value(status.url)')
-gcloud run services update javara-events-ai --region $REGION \
-  --update-env-vars SLM_URL=$SLM_URL,SLM_USE_ID_TOKEN=true,SLM_MODEL=gemma4:e2b
+DRY_RUN=1 slm/deploy.sh     # print the gcloud commands only
+slm/deploy.sh               # build, deploy, grant, point the AI service at it
 ```
 
-- `--source slm` builds this folder only. The model is pulled during the
-  build, so the image is a few GB and the first build takes several minutes.
-- `--max-instances 1` caps the cost. Requests beyond what one instance
-  handles in time fall back to Gemini.
-- To change the model: rebuild with
-  `gcloud builds submit slm --tag ...` / `docker build --build-arg SLM_MODEL=...`,
-  then update `SLM_MODEL` on `javara-events-ai`.
+Settings are environment variables: `PROJECT` (default: the gcloud
+project), `REGION` (`asia-southeast2`), `AR_REPO` (`cloud-run-source-deploy`,
+created if missing), `SLM_SERVICE`, `AI_SERVICE`, and `SLM_MODEL` (default:
+the Dockerfile `ARG`; override only for a trial). The script:
+
+1. Builds the image with Cloud Build (`slm/cloudbuild.yaml`), passing the
+   model as `--build-arg`. The tag is `<model>-<git sha>`. The model is
+   pulled during the build, so the image is a few GB and the first build
+   takes several minutes.
+2. Deploys `javara-events-slm` without public access: 4 vCPU, 8 GiB,
+   `min-instances 0`, `max-instances 1` (caps the cost; requests one
+   instance cannot handle in time fall back to Gemini).
+3. Grants `roles/run.invoker` to the AI service's runtime service account
+   only (the default compute service account if none is set).
+4. Sets `SLM_URL`, `SLM_USE_ID_TOKEN=true`, and the same `SLM_MODEL` on
+   `javara-events-ai`. When the model changes, requests made between steps 2
+   and 4 ask for the old model and are answered by Gemini.
 
 ### Check that it is private
 
