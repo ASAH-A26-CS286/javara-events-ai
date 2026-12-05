@@ -247,6 +247,24 @@ replaced with fakes (see `tests/test_caption.py`, `tests/test_image.py`,
 `tests/test_image.py` also fake the compositor; `tests/test_image_compose.py`
 runs the real one.
 
+## Deploy
+
+The service runs on Cloud Run (`javara-events-ai`, region `asia-southeast2`).
+Deploy it from an up-to-date `main`:
+
+```bash
+git switch main && git pull
+DRY_RUN=1 ./deploy.sh   # checks only, prints the commands
+./deploy.sh
+```
+
+`deploy.sh` refuses to run unless `HEAD` is `origin/main`, tracked files are
+clean, and CI passed on that commit. It builds only the committed files
+(`git archive`), tags the image with the commit, and sets `GIT_SHA`, so
+`GET /health` reports the live commit in `commit`. It changes nothing else on
+the service: env vars, secrets, service account, and resources stay as they
+are. The SLM has its own script, `slm/deploy.sh`.
+
 ## Project layout
 
 - `app/api/routes/` — HTTP endpoints (thin: validate, call a service, respond)
