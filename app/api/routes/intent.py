@@ -1,28 +1,72 @@
-from fastapi import APIRouter
+import logging
+import time
 
+from fastapi import APIRouter, Request, status
+
+from app.core.errors import error_response
 from app.schemas.intent import PredictIntentRequest, PredictIntentResponse
-from app.services.mock_classifier import (
-    CONFIDENCE_THRESHOLD,
-    MOCK_MODEL_USED,
-    predict_intent_mock,
-)
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["intent"])
 
 
 @router.post(
     "/predict-intent",
     summary="Classify the intent of a participant message",
+    description=(
+        "Classify a participant message into one of five Javara intents "
+        "using the trained tfidf-logreg-v1 model."
+    ),
     response_model=PredictIntentResponse,
 )
-def predict_intent(request: PredictIntentRequest) -> PredictIntentResponse:
-    # MOCK: keyword classifier until the trained model lands.
-    intent, confidence, scores = predict_intent_mock(request.text)
-    return PredictIntentResponse(
-        intent=intent,
-        confidence=confidence,
-        is_confident=confidence >= CONFIDENCE_THRESHOLD,
-        threshold=CONFIDENCE_THRESHOLD,
-        model_used=MOCK_MODEL_USED,
-        scores=scores,
+def predict_intent(
+    request: Request, payload: PredictIntentRequest
+) -> PredictIntentResponse:
+    started = time.perf_counter()
+    models_loaded = getattr(request.app.state, "models_loaded", {})
+    classifier = getattr(request.app.state, "intent_classifier", None)
+
+    if classifier is None or not models_loaded.get("intent", False):
+        logger.warning(
+            "Intent prediction rejected: model not ready",
+            extra={
+                "latency_ms": round((time.perf_counter() - started) * 1000, 2),
+                "status": "model_not_ready",
+            },
+        )
+        return error_response(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "MODEL_NOT_READY",
+            "Intent classification model is not loaded",
+        )
+
+    try:
+        result = classifier.predict(payload.text)
+    except Exception:
+        logger.exception(
+            "Intent prediction failed",
+            extra={
+                "model_name": classifier.model_name,
+                "model_version": classifier.model_version,
+                "latency_ms": round((time.perf_counter() - started) * 1000, 2),
+                "status": "error",
+            },
+        )
+        return error_response(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "INTERNAL_SERVER_ERROR",
+            "Internal server error",
+        )
+
+    logger.info(
+        "Intent classified",
+        extra={
+            "model_name": classifier.model_name,
+            "model_version": classifier.model_version,
+            "latency_ms": round((time.perf_counter() - started) * 1000, 2),
+            "status": "success",
+            "predicted_intent": result.intent.value,
+            "is_confident": result.is_confident,
+        },
     )
+    return result

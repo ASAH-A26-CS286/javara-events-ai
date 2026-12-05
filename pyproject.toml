@@ -8,8 +8,10 @@ dependencies = [
     "fastapi>=0.162.4",
     "google-genai>=3.3.0",
     "httpx>=0.28.1",
+    "joblib>=1.6.0,<2.0",
     "pydantic-settings>=2.16.2",
     "pyyaml>=6.0.3",
+    "scikit-learn>=1.9.1,<2.0",
     "uvicorn[standard]>=0.54.0",
 ]
 
@@ -26,6 +28,10 @@ dev = [
 select = ["E", "F", "I", "B", "UP"]
 # Line length is handled by `ruff format`; the lines it leaves long are strings and docstrings.
 ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# Byte-identical to the training preprocessing module; metadata pins its SHA-256.
+"app/nlp/intent_preprocessing.py" = ["I001"]
 
 [tool.pytest.ini_options]
 asyncio_default_fixture_loop_scope = "function"

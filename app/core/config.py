@@ -55,6 +55,7 @@ class Settings(BaseSettings):
     image_step_timeout_seconds: float = 18.0
     image_compose_timeout_seconds: float = 3.0
     model_dir: Path = Path("models")
+    intent_model_dir: Path = Path("models/intent/tfidf-logreg-v1")
     # RAG index built by `python -m rag.build_index` and copied into the image.
     # Not under data/: that folder is gitignored, so Cloud Build would not upload it.
     chroma_dir: Path = Path("rag/chroma")

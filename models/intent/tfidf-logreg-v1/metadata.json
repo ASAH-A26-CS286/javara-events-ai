@@ -1,0 +1,48 @@
+{
+  "model_name": "TF-IDF + Tuned LogisticRegression (WBS 6.3.2 Winner)",
+  "model_version": "tfidf-logreg-v1",
+  "trained_at": "2026-12-05T05:46:07Z",
+  "dataset_version": "intent-v1.2.0 (train=450 rows)",
+  "python_version": "3.12.16",
+  "sklearn_version": "1.9.1",
+  "joblib_version": "1.6.0",
+  "label_order": [
+    "cara_daftar",
+    "di_luar_konteks",
+    "hubungi_admin",
+    "info_javara",
+    "tanya_event"
+  ],
+  "threshold": 0.3,
+  "metrics": {
+    "cv_f1_macro_mean": 0.749008,
+    "cv_f1_macro_std": 0.035043,
+    "oof_accuracy": 0.748889,
+    "oof_f1_macro": 0.748724,
+    "uncalibrated_test_macro_f1": 0.845735,
+    "uncalibrated_test_accuracy": 0.846667,
+    "test_accuracy": 0.846667,
+    "test_macro_precision": 0.85151,
+    "test_macro_recall": 0.846667,
+    "test_f1_macro": 0.845735
+  },
+  "preprocessing_version": "v1.0.0",
+  "preprocessing_sha256": "1452ac4f86b86e025af203a51a4fca949c862c94352b5bc6d1890ef176f4cf8e",
+  "score_method": "predict_proba",
+  "best_params": {
+    "tfidf__sublinear_tf": true,
+    "tfidf__ngram_range": [
+      1,
+      1
+    ],
+    "tfidf__min_df": 1,
+    "tfidf__max_df": 1.0,
+    "classifier__solver": "newton-cg",
+    "classifier__class_weight": "balanced",
+    "classifier__C": 1.0
+  },
+  "experiment_selected": "B_tuning_only",
+  "algorithm_selected": "Logistic Regression",
+  "is_synthetic_dataset": true,
+  "custom_pickle_dependencies": false
+}
