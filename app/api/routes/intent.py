@@ -13,6 +13,14 @@ router = APIRouter(tags=["intent"])
 @router.post(
     "/predict-intent",
     summary="Classify the intent of a participant message",
+    description=(
+        "Scores the 5 intents (`tanya_event`, `cara_daftar`, `info_javara`, "
+        "`hubungi_admin`, `di_luar_konteks`). `is_confident` is false when "
+        "`confidence` is below `threshold`. For model testing and demos: `/chat` "
+        "already classifies intent, so the back-end does not call this in the "
+        'production flow. Returns `model_used: "mock"` until the trained model '
+        "is loaded."
+    ),
     response_model=PredictIntentResponse,
 )
 def predict_intent(request: PredictIntentRequest) -> PredictIntentResponse:

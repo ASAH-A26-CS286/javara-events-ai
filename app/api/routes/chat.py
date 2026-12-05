@@ -12,6 +12,18 @@ router = APIRouter(tags=["chat"])
 @router.post(
     "/chat",
     summary="Answer a participant message via intent routing",
+    description=(
+        "Single-turn: no conversation history is kept. The message intent picks "
+        "the route:\n\n"
+        "- `tanya_event` -> answered from `event_context` (`event_context`)\n"
+        "- `cara_daftar` -> template with the registration link (`template`)\n"
+        "- `info_javara` -> knowledge-base answer (`rag`)\n"
+        "- `hubungi_admin` -> `escalate`; on telegram `escalate_to_admin: true`, "
+        "on web the reply points to the Telegram bot\n"
+        "- `di_luar_konteks` -> polite decline (`out_of_scope`)\n"
+        "- confidence below the threshold -> `clarification`\n\n"
+        "The response carries the log metadata the back-end stores."
+    ),
     response_model=ChatResponse,
 )
 def chat(request: ChatRequest) -> ChatResponse:

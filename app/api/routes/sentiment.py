@@ -19,6 +19,10 @@ router = APIRouter(tags=["sentiment"])
 @router.post(
     "/predict-sentiment",
     summary="Classify the sentiment of a participant feedback",
+    description=(
+        "Labels one feedback text `positive` or `negative`. `event_id` is only "
+        'logged. Returns `model_used: "mock"` until the trained model is loaded.'
+    ),
     response_model=PredictSentimentResponse,
 )
 def predict_sentiment(request: PredictSentimentRequest) -> PredictSentimentResponse:
@@ -37,6 +41,10 @@ def predict_sentiment(request: PredictSentimentRequest) -> PredictSentimentRespo
 @router.post(
     "/predict-sentiment/batch",
     summary="Classify up to 100 feedback items (seed backfill)",
+    description=(
+        "Same classifier as `/predict-sentiment`, applied to 1-100 items. Results "
+        "keep the request order and echo each item's `id`."
+    ),
     response_model=SentimentBatchResponse,
 )
 def predict_sentiment_batch(
