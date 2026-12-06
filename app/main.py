@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -18,8 +19,15 @@ from app.core.errors import (
 )
 from app.core.logging import setup_logging
 from app.core.middleware import add_request_logging
+from app.ml import (
+    IntentModelLoadError,
+    load_intent_classifier,
+    resolve_intent_model_dir,
+)
 from app.providers import slm
 from app.services.rag import load_index as load_rag_index
+
+logger = logging.getLogger(__name__)
 
 OPENAPI_TAGS = [
     {"name": "health", "description": "Liveness and which models are loaded."},
@@ -47,13 +55,28 @@ OPENAPI_TAGS = [
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Intent/sentiment still run on mock classifiers, so their flags stay False.
-    # TODO: load the trained .joblib models here, save them to app.state,
-    # and set their flags to True.
-    app.state.rag_index = load_rag_index(get_settings())  # None if missing
+    settings = get_settings()
+    try:
+        intent_dir = resolve_intent_model_dir(settings)
+        intent_classifier = load_intent_classifier(intent_dir)
+        logger.info(
+            "Loaded intent classifier",
+            extra={
+                "model_name": intent_classifier.model_name,
+                "model_version": intent_classifier.model_version,
+                "threshold": intent_classifier.threshold,
+            },
+        )
+    except IntentModelLoadError as exc:
+        logger.error("Failed to load intent classifier on startup: %s", exc)
+        intent_classifier = None
+
+    app.state.intent_classifier = intent_classifier
+    # Sentiment still runs on mock classifiers until the sentiment model lands.
+    app.state.rag_index = load_rag_index(settings)  # None if missing
     slm.log_configuration()
     app.state.models_loaded = {
-        "intent": False,
+        "intent": intent_classifier is not None,
         "sentiment": False,
         "rag_index": app.state.rag_index is not None,
     }
