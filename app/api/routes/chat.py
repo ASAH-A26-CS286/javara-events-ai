@@ -6,7 +6,7 @@ from fastapi import APIRouter, Request, status
 from app.core.config import get_settings
 from app.core.errors import error_response
 from app.schemas.chat import ChatRequest, ChatResponse
-from app.services.chat import build_reply
+from app.services.chat import apply_event_guard, build_reply
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["chat"])
@@ -50,10 +50,13 @@ async def chat(payload: ChatRequest, request: Request) -> ChatResponse:
             "INTERNAL_SERVER_ERROR",
             "Internal server error",
         )
+    intent, confidence = apply_event_guard(
+        payload.message, result.intent, result.scores
+    )
     routing = await build_reply(
         message=payload.message,
-        intent=result.intent,
-        confidence=result.confidence,
+        intent=intent,
+        confidence=confidence,
         channel=payload.channel,
         event_context=payload.event_context,
         rag_index=getattr(request.app.state, "rag_index", None),
@@ -63,9 +66,9 @@ async def chat(payload: ChatRequest, request: Request) -> ChatResponse:
     )
     return ChatResponse(
         reply=routing.reply,
-        intent=result.intent,
-        confidence=result.confidence,
-        is_confident=result.is_confident,
+        intent=intent,
+        confidence=confidence,
+        is_confident=confidence >= classifier.threshold,
         route=routing.route,
         model_used=routing.model_used,
         fallback_used=routing.fallback_used,

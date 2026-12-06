@@ -334,3 +334,39 @@ def test_chat_returns_503_when_model_not_ready(client):
 
     assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
     assert response.json()["error"]["code"] == "MODEL_NOT_READY"
+
+
+def test_event_guard_flips_near_tie_with_event_signal():
+    from app.schemas.intent import Intent
+    from app.services.chat import apply_event_guard
+
+    scores = {
+        Intent.INFO_JAVARA: 0.42,
+        Intent.TANYA_EVENT: 0.30,
+        Intent.CARA_DAFTAR: 0.10,
+        Intent.HUBUNGI_ADMIN: 0.09,
+        Intent.DI_LUAR_KONTEKS: 0.09,
+    }
+    intent, confidence = apply_event_guard(
+        "Kapan workshop Javara diadakan?", Intent.INFO_JAVARA, scores
+    )
+    assert intent is Intent.TANYA_EVENT
+    assert confidence == 0.30
+
+
+def test_event_guard_keeps_info_javara_without_event_signal():
+    from app.schemas.intent import Intent
+    from app.services.chat import apply_event_guard
+
+    scores = {
+        Intent.INFO_JAVARA: 0.42,
+        Intent.TANYA_EVENT: 0.30,
+        Intent.CARA_DAFTAR: 0.10,
+        Intent.HUBUNGI_ADMIN: 0.09,
+        Intent.DI_LUAR_KONTEKS: 0.09,
+    }
+    intent, confidence = apply_event_guard(
+        "Javara itu toko apa?", Intent.INFO_JAVARA, scores
+    )
+    assert intent is Intent.INFO_JAVARA
+    assert confidence == 0.42
