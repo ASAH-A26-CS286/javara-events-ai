@@ -1,12 +1,14 @@
+import logging
 import time
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, status
 
 from app.core.config import get_settings
+from app.core.errors import error_response
 from app.schemas.chat import ChatRequest, ChatResponse
-from app.services.chat import build_reply
-from app.services.mock_classifier import CONFIDENCE_THRESHOLD, predict_intent_mock
+from app.services.chat import apply_event_guard, build_reply
 
+logger = logging.getLogger(__name__)
 router = APIRouter(tags=["chat"])
 
 
@@ -30,8 +32,27 @@ router = APIRouter(tags=["chat"])
 async def chat(payload: ChatRequest, request: Request) -> ChatResponse:
     settings = get_settings()
     started = time.monotonic()
-    # MOCK: keyword classifier until the trained model lands.
-    intent, confidence, _scores = predict_intent_mock(payload.message)
+    models_loaded = getattr(request.app.state, "models_loaded", {})
+    classifier = getattr(request.app.state, "intent_classifier", None)
+    if classifier is None or not models_loaded.get("intent", False):
+        logger.warning("Chat rejected: intent model not ready")
+        return error_response(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "MODEL_NOT_READY",
+            "Intent classification model is not loaded",
+        )
+    try:
+        result = classifier.predict(payload.message)
+    except Exception:
+        logger.exception("Chat intent classification failed")
+        return error_response(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "INTERNAL_SERVER_ERROR",
+            "Internal server error",
+        )
+    intent, confidence = apply_event_guard(
+        payload.message, result.intent, result.scores
+    )
     routing = await build_reply(
         message=payload.message,
         intent=intent,
@@ -41,12 +62,13 @@ async def chat(payload: ChatRequest, request: Request) -> ChatResponse:
         rag_index=getattr(request.app.state, "rag_index", None),
         settings=settings,
         deadline=settings.chat_deadline_seconds - (time.monotonic() - started),
+        threshold=result.threshold,
     )
     return ChatResponse(
         reply=routing.reply,
         intent=intent,
         confidence=confidence,
-        is_confident=confidence >= CONFIDENCE_THRESHOLD,
+        is_confident=confidence >= classifier.threshold,
         route=routing.route,
         model_used=routing.model_used,
         fallback_used=routing.fallback_used,

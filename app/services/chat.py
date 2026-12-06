@@ -14,6 +14,7 @@ every LLM provider is down.
 Event times in replies are written in WIB.
 """
 
+import re
 from dataclasses import dataclass
 
 from app.core.config import Settings
@@ -27,7 +28,6 @@ from app.schemas.chat import (
 )
 from app.schemas.intent import Intent
 from app.services import rag
-from app.services.mock_classifier import CONFIDENCE_THRESHOLD
 
 _CLARIFY_REPLY = (
     "Maaf, saya belum yakin maksud pertanyaan Anda. Bisa ditulis ulang "
@@ -55,6 +55,37 @@ _REDIRECT_TO_TELEGRAM_REPLY = (
     "Untuk berbicara dengan tim admin, silakan lanjutkan lewat bot Telegram Javara. "
     "Tim kami akan membantu Anda di sana."
 )
+
+
+_EVENT_SIGNAL = re.compile(
+    r"\b(jadwal|kapan|acara|event|workshop|kelas|weekend|akhir pekan|collab|tanggal|jam|mulai)\b",
+    re.IGNORECASE,
+)
+_EVENT_GUARD_MARGIN = 0.25
+
+
+def apply_event_guard(
+    message: str, intent: Intent, scores: dict[Intent, float]
+) -> tuple[Intent, float]:
+    """Route near-tie info_javara predictions with event signals to tanya_event.
+
+    tanya_event is the weakest intent and most often loses narrowly to
+    info_javara on questions that mention Javara. When info_javara wins by
+    less than the margin over tanya_event and the text carries an event or
+    time signal, treat the message as tanya_event. Returns the (possibly
+    flipped) intent and its score.
+    """
+    if intent is not Intent.INFO_JAVARA:
+        return intent, scores[intent]
+    ranked = sorted(scores.items(), key=lambda kv: -kv[1])
+    if (
+        len(ranked) > 1
+        and ranked[1][0] is Intent.TANYA_EVENT
+        and ranked[0][1] - ranked[1][1] < _EVENT_GUARD_MARGIN
+        and _EVENT_SIGNAL.search(message)
+    ):
+        return Intent.TANYA_EVENT, ranked[1][1]
+    return intent, scores[intent]
 
 
 @dataclass
@@ -133,9 +164,10 @@ async def build_reply(
     rag_index: rag.RagIndex | None,
     settings: Settings,
     deadline: float,
+    threshold: float,
 ) -> ChatRouting:
     """deadline: seconds left for the reply; only the RAG route needs it."""
-    if confidence < CONFIDENCE_THRESHOLD:
+    if confidence < threshold:
         return ChatRouting(
             reply=_CLARIFY_REPLY, route=ChatRoute.CLARIFICATION, model_used="template"
         )
