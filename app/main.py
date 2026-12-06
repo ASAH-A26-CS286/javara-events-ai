@@ -24,6 +24,7 @@ from app.ml import (
     load_intent_classifier,
     resolve_intent_model_dir,
 )
+from app.providers import slm
 from app.services.rag import load_index as load_rag_index
 
 logger = logging.getLogger(__name__)
@@ -73,6 +74,7 @@ async def lifespan(app: FastAPI):
     app.state.intent_classifier = intent_classifier
     # Sentiment still runs on mock classifiers until the sentiment model lands.
     app.state.rag_index = load_rag_index(settings)  # None if missing
+    slm.log_configuration()
     app.state.models_loaded = {
         "intent": intent_classifier is not None,
         "sentiment": False,

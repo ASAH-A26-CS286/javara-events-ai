@@ -113,8 +113,8 @@ sent to the SLM and to Gemini.
 Try it on any model, e.g. to compare SLM candidates:
 
 ```bash
-ollama pull gemma3:4b
-uv run python -m eval.try_rag --provider ollama --model gemma3:4b --cpu --out eval/out/gemma.csv
+ollama pull gemma4:e2b
+uv run python -m eval.try_rag --provider ollama --model gemma4:e2b --cpu --out eval/out/gemma4-e2b.csv
 uv run python -m eval.try_rag --provider gemini --out eval/out/gemini.csv
 ```
 

@@ -41,7 +41,14 @@ class Settings(BaseSettings):
 
     # Optional
     anthropic_api_key: SecretStr | None = None
+    # Ollama service (javara-events-slm). Unset = /chat skips the SLM step and
+    # answers info_javara with Gemini.
     slm_url: AnyHttpUrl | None = None
+    # Ollama model tag; must match the model baked into the SLM image.
+    slm_model: str = "gemma4:e2b"
+    # The SLM Cloud Run service is private (IAM invoker): send a Google ID
+    # token minted from the metadata server. Off for a local Ollama.
+    slm_use_id_token: bool = False
 
     # Tuning & Path
     upstream_timeout_seconds: float = 30.0
@@ -64,6 +71,12 @@ class Settings(BaseSettings):
     # Calibrate with `python -m rag.query` on the real knowledge base.
     rag_max_distance: float = 0.40
     rag_embed_timeout_seconds: float = 3.0
+    # /chat budget: BE timeout 30 s - 3 s = 27 s deadline. Intent and
+    # retrieval take the first few seconds; the info_javara answer chain is
+    # SLM (17 s, covers a cold start) -> Gemini (8 s) -> template.
+    chat_deadline_seconds: float = 27.0
+    rag_slm_timeout_seconds: float = 17.0
+    rag_gemini_timeout_seconds: float = 8.0
 
     @property
     def is_production(self) -> bool:

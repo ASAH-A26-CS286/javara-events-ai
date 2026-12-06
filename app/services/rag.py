@@ -5,9 +5,11 @@ into the image (settings.chroma_dir), so startup never embeds documents.
 Questions must be embedded with the same model as the documents; the model
 name is stored in the collection metadata and checked when the index opens.
 
-Answer flow (the generation chain itself is wired in /chat):
+Answer flow (answer_question(), called by /chat for info_javara):
+  no index / embedding fails -> busy template (fallback_used)
   retrieve() -> no relevant chunk? -> no_answer(), no LLM call
-             -> build_rag_prompt() -> SLM / Gemini -> finalize_answer()
+             -> build_rag_prompt() -> SLM -> Gemini -> busy template
+                                      each output goes through finalize_answer()
 finalize_answer() cleans the text for plain-text channels and appends the
 invitation to the nearest event. That line is built here from the BE event
 context, not by the LLM, so event titles and dates are never invented.
@@ -28,8 +30,9 @@ from chromadb.errors import NotFoundError
 from app.core.config import Settings
 from app.core.dates import format_wib
 from app.prompts import load_text, load_yaml
-from app.providers import gemini
+from app.providers import gemini, slm
 from app.schemas.chat import EventContext, UpcomingEventItem
+from app.services.fallback import Step, run_with_fallback
 
 logger = logging.getLogger(__name__)
 
@@ -46,6 +49,13 @@ NO_ANSWER_REPLY = (
     "Maaf, saya belum punya informasi tentang hal itu. Untuk pertanyaan ini, "
     "silakan hubungi admin Javara."
 )
+# Last step of the chain: no index, embedding failed, or every LLM failed.
+BUSY_REPLY = (
+    "Maaf, layanan informasi Javara sedang sibuk sehingga pertanyaan Anda belum "
+    "bisa dijawab sekarang. Silakan coba lagi beberapa saat lagi atau hubungi "
+    "admin Javara."
+)
+TEMPLATE_MODEL = "template"
 
 # One Settings object for every client: Chroma refuses a second client on the
 # same path with different settings in one process.
@@ -300,3 +310,110 @@ def finalize_answer(raw: str, context: EventContext) -> RagAnswer:
     if not text:
         raise RagAnswerRejected("empty answer")
     return RagAnswer(_with_invitation(text, context), answered=True)
+
+
+def busy_answer(context: EventContext) -> RagAnswer:
+    return RagAnswer(_with_invitation(BUSY_REPLY, context), answered=False)
+
+
+# ----------------------------------------------------------------- chain
+
+
+@dataclass(frozen=True)
+class RagResult:
+    reply: str
+    model_used: str  # SLM tag, Gemini model, or "template"
+    fallback_used: bool
+    answered: bool
+
+
+async def answer_question(
+    question: str,
+    context: EventContext,
+    index: RagIndex | None,
+    settings: Settings,
+    *,
+    deadline: float,
+) -> RagResult:
+    """Answer an info_javara question within `deadline` seconds.
+
+    Never raises for provider problems: every failure ends in the busy
+    template with fallback_used=True, as the API contract requires for
+    route "rag".
+    """
+    loop = asyncio.get_running_loop()
+    ends_at = loop.time() + deadline
+
+    def busy(reason: str) -> RagResult:
+        logger.warning(
+            "rag: %s, using template", reason, extra={"op": "rag", "reason": reason}
+        )
+        return RagResult(busy_answer(context).reply, TEMPLATE_MODEL, True, False)
+
+    if index is None:
+        return busy("index not loaded")
+    try:
+        hits = await retrieve(
+            index,
+            question,
+            k=settings.rag_top_k,
+            max_distance=settings.rag_max_distance,
+            timeout=max(
+                0.0, min(settings.rag_embed_timeout_seconds, ends_at - loop.time())
+            ),
+        )
+    # Embedding error, quota, timeout, or a Chroma failure: no SLM path
+    # exists without retrieval, so answer with the template.
+    except Exception as e:  # noqa: BLE001
+        return busy(f"retrieval failed: {type(e).__name__}: {e}")
+
+    if not hits:
+        # Designed outcome, not a failure: nothing relevant in the KB.
+        logger.info("rag: no relevant chunk", extra={"op": "rag", "hits": 0})
+        return RagResult(no_answer(context).reply, TEMPLATE_MODEL, False, False)
+
+    prompt = build_rag_prompt(question, hits)
+
+    async def via_slm() -> RagAnswer:
+        raw = await slm.generate(prompt, timeout=settings.rag_slm_timeout_seconds)
+        return finalize_answer(raw, context)
+
+    async def via_gemini() -> RagAnswer:
+        raw = await gemini.generate_text(
+            prompt, timeout=settings.rag_gemini_timeout_seconds
+        )
+        return finalize_answer(raw, context)
+
+    steps: list[Step[RagAnswer]] = []
+    if slm.is_configured():
+        steps.append(
+            Step(settings.slm_model, via_slm, settings.rag_slm_timeout_seconds)
+        )
+    steps.append(
+        Step(settings.gemini_model, via_gemini, settings.rag_gemini_timeout_seconds)
+    )
+    result = await run_with_fallback(
+        "rag_answer",
+        steps,
+        final=lambda: busy_answer(context),
+        final_name=TEMPLATE_MODEL,
+        deadline=max(0.0, ends_at - loop.time()),
+    )
+    logger.info(
+        "rag: answered by %s",
+        result.model_used,
+        extra={
+            "op": "rag",
+            "hits": len(hits),
+            "best_distance": round(hits[0].distance, 3),
+            "model_used": result.model_used,
+            "fallback_used": result.fallback_used,
+            "answered": result.value.answered,
+        },
+    )
+    return RagResult(
+        result.value.reply,
+        result.model_used,
+        result.fallback_used,
+        result.value.answered,
+    )

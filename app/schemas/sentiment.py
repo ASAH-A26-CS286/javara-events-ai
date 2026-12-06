@@ -29,10 +29,27 @@ class PredictSentimentRequest(TextRequest):
     )
 
 
+_SENTIMENT_DESCRIPTION = "Predicted sentiment."
+_CONFIDENCE_DESCRIPTION = "Score of the predicted sentiment (0-1)."
+_MODEL_USED_DESCRIPTION = "Sentiment model name, or 'mock' while the mock is used."
+
+
 class PredictSentimentResponse(BaseModel):
-    sentiment: Sentiment
-    confidence: float = Field(..., ge=0.0, le=1.0)
-    model_used: str
+    sentiment: Sentiment = Field(..., description=_SENTIMENT_DESCRIPTION)
+    confidence: float = Field(..., ge=0.0, le=1.0, description=_CONFIDENCE_DESCRIPTION)
+    model_used: str = Field(..., description=_MODEL_USED_DESCRIPTION)
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "sentiment": "positive",
+                    "confidence": 0.94,
+                    "model_used": "tfidf-logreg-sentiment-v1",
+                }
+            ]
+        }
+    )
 
 
 class SentimentBatchItem(TextRequest):
@@ -43,19 +60,51 @@ class SentimentBatchItem(TextRequest):
         ...,
         min_length=1,
         max_length=MAX_SENTIMENT_TEXT_LENGTH,
+        description="Participant feedback text (1-1000 characters after trimming).",
     )
 
 
 class SentimentBatchRequest(BaseModel):
-    items: list[SentimentBatchItem] = Field(..., min_length=1, max_length=100)
+    items: list[SentimentBatchItem] = Field(
+        ..., min_length=1, max_length=100, description="1-100 feedback items."
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "items": [
+                        {"id": "fb_001", "text": "Acaranya seru banget!"},
+                        {"id": "fb_002", "text": "Kecewa, acaranya molor lama."},
+                    ]
+                }
+            ]
+        }
+    )
 
 
 class SentimentBatchItemResult(BaseModel):
-    id: str
-    sentiment: Sentiment
-    confidence: float = Field(..., ge=0.0, le=1.0)
+    id: str = Field(..., description="Feedback id from the request.")
+    sentiment: Sentiment = Field(..., description=_SENTIMENT_DESCRIPTION)
+    confidence: float = Field(..., ge=0.0, le=1.0, description=_CONFIDENCE_DESCRIPTION)
 
 
 class SentimentBatchResponse(BaseModel):
-    results: list[SentimentBatchItemResult]
-    model_used: str
+    results: list[SentimentBatchItemResult] = Field(
+        ..., description="One result per request item, in request order."
+    )
+    model_used: str = Field(..., description=_MODEL_USED_DESCRIPTION)
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "results": [
+                        {"id": "fb_001", "sentiment": "positive", "confidence": 0.94},
+                        {"id": "fb_002", "sentiment": "negative", "confidence": 0.88},
+                    ],
+                    "model_used": "tfidf-logreg-sentiment-v1",
+                }
+            ]
+        }
+    )

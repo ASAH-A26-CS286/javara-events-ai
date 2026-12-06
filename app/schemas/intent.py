@@ -29,9 +29,43 @@ class PredictIntentRequest(TextRequest):
 
 
 class PredictIntentResponse(BaseModel):
-    intent: Intent
-    confidence: float = Field(..., ge=0.0, le=1.0)
-    is_confident: bool
-    threshold: float = Field(..., ge=0.0, le=1.0)
-    model_used: str
-    scores: dict[str, float]
+    intent: Intent = Field(..., description="Intent with the highest score.")
+    confidence: float = Field(
+        ..., ge=0.0, le=1.0, description="Score of the predicted intent (0-1)."
+    )
+    is_confident: bool = Field(
+        ...,
+        description=(
+            "True when confidence >= threshold; /chat asks for clarification otherwise."
+        ),
+    )
+    threshold: float = Field(
+        ..., ge=0.0, le=1.0, description="Confidence threshold in use."
+    )
+    model_used: str = Field(
+        ..., description="Intent model name, or 'mock' while the mock is used."
+    )
+    scores: dict[str, float] = Field(
+        ..., description="Score per intent, keyed by intent value; sums to 1."
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "examples": [
+                {
+                    "intent": "tanya_event",
+                    "confidence": 0.91,
+                    "is_confident": True,
+                    "threshold": 0.6,
+                    "model_used": "tfidf-linear-svm-v1",
+                    "scores": {
+                        "tanya_event": 0.91,
+                        "cara_daftar": 0.04,
+                        "info_javara": 0.03,
+                        "hubungi_admin": 0.01,
+                        "di_luar_konteks": 0.01,
+                    },
+                }
+            ]
+        }
+    )

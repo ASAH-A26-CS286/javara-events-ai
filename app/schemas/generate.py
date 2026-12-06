@@ -28,6 +28,8 @@ _EXAMPLE_EVENT = {
 
 
 class LocationType(StrEnum):
+    """Javara's own store in Kemang, or a partner venue."""
+
     JAVARA_STORE_KEMANG = "javara_store_kemang"
     PARTNER_LOCATION = "partner_location"
 
@@ -35,15 +37,23 @@ class LocationType(StrEnum):
 class PromoEvent(BaseModel):
     """Event fields shared by /generate-caption and /generate-image."""
 
-    id: str = Field(..., min_length=1, max_length=100)
-    title: str = Field(..., min_length=1, max_length=200)
-    theme: str | None = Field(default=None, max_length=200)
+    id: str = Field(..., min_length=1, max_length=100, description="Event id.")
+    title: str = Field(..., min_length=1, max_length=200, description="Event title.")
+    theme: str | None = Field(
+        default=None,
+        max_length=200,
+        description="Event theme; also picks the poster layout.",
+    )
     scheduled_at: datetime = Field(
         ..., description="Event start, ISO 8601 UTC (e.g. 2026-12-05T03:00:00Z)."
     )
-    location_type: LocationType
-    location_name: str = Field(..., min_length=1, max_length=200)
-    collaborator: str | None = Field(default=None, max_length=300)
+    location_type: LocationType = Field(..., description="Kind of venue.")
+    location_name: str = Field(
+        ..., min_length=1, max_length=200, description="Venue name."
+    )
+    collaborator: str | None = Field(
+        default=None, max_length=300, description="Partner or speaker, if any."
+    )
 
     @field_validator("title", "location_name", mode="before")
     @classmethod
@@ -60,9 +70,19 @@ class PromoEvent(BaseModel):
 
 
 class CaptionEvent(PromoEvent):
-    description: str | None = Field(default=None, max_length=3000)
-    target_participants: int | None = Field(default=None, ge=1)
-    registration_url: str | None = Field(default=None, max_length=500)
+    """Event fields for /generate-caption: the shared fields plus copy inputs."""
+
+    description: str | None = Field(
+        default=None, max_length=3000, description="Event description from the admin."
+    )
+    target_participants: int | None = Field(
+        default=None, ge=1, description="Planned number of participants."
+    )
+    registration_url: str | None = Field(
+        default=None,
+        max_length=500,
+        description="Public registration page; the caption must include it.",
+    )
 
     @field_validator("description", "registration_url", mode="before")
     @classmethod
@@ -81,7 +101,7 @@ class GenerateCaptionRequest(BaseModel):
         }
     }
 
-    event: CaptionEvent
+    event: CaptionEvent = Field(..., description="Event to write the caption for.")
     is_regenerate: bool = Field(
         default=False,
         description="True when the event already has a draft; the caption must differ.",
@@ -91,17 +111,56 @@ class GenerateCaptionRequest(BaseModel):
     )
 
 
+_DISCLAIMER_DESCRIPTION = "Always 'Draft AI — wajib ditinjau': an admin must review."
+_LATENCY_DESCRIPTION = "Processing time in this service."
+
+
 class GenerateCaptionResponse(BaseModel):
-    caption: str = Field(..., max_length=MAX_CAPTION_LENGTH)
+    caption: str = Field(
+        ...,
+        max_length=MAX_CAPTION_LENGTH,
+        description=(
+            "Draft Instagram caption (max 2200 characters), hashtags included, "
+            "ending with #JavaraIndonesia."
+        ),
+    )
     model_used: str = Field(
         ..., description="Gemini model name, or 'template' for the fallback caption."
     )
-    fallback_used: bool
-    disclaimer: str = AI_DRAFT_DISCLAIMER
-    latency_ms: int = Field(..., ge=0)
+    fallback_used: bool = Field(
+        ..., description="True when Gemini failed and the template answered."
+    )
+    disclaimer: str = Field(
+        default=AI_DRAFT_DISCLAIMER, description=_DISCLAIMER_DESCRIPTION
+    )
+    latency_ms: int = Field(..., ge=0, description=_LATENCY_DESCRIPTION)
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "caption": (
+                        "Workshop Fermentasi Pangan Nusantara\n\n"
+                        "Belajar membuat olahan fermentasi alami dari bahan lokal "
+                        "Indonesia bersama Chef Budi & Komunitas Pangan Lokal.\n\n"
+                        "🗓 Sabtu, 5 Desember 2026, 10.00 WIB\n"
+                        "📍 Javara Store Kemang, Jakarta Selatan\n\n"
+                        "Daftar: https://javara-events.web.app/events/evt_001\n\n"
+                        "#PanganLokal #Fermentasi #JavaraIndonesia"
+                    ),
+                    "model_used": "gemini-3.5-flash-lite",
+                    "fallback_used": False,
+                    "disclaimer": AI_DRAFT_DISCLAIMER,
+                    "latency_ms": 2140,
+                }
+            ]
+        }
+    }
 
 
 class ImageRatio(StrEnum):
+    """Poster ratio: 4:5 for the Instagram feed, 9:16 for stories and reels."""
+
     PORTRAIT_4_5 = "4:5"  # Instagram feed
     STORY_9_16 = "9:16"  # Instagram story / reels
 
@@ -137,7 +196,7 @@ class GenerateImageRequest(BaseModel):
         }
     }
 
-    event: PromoEvent
+    event: PromoEvent = Field(..., description="Event to make the posters for.")
     ratios: list[ImageRatio] = Field(
         ...,
         min_length=1,
@@ -161,13 +220,19 @@ class GenerateImageRequest(BaseModel):
 
 
 class ImageStatus(StrEnum):
+    """Outcome of one ratio."""
+
     SUCCESS = "success"
     FAILED = "failed"
 
 
 class ImageError(BaseModel):
-    code: Literal["IMAGE_PIPELINE_FAILED"] = IMAGE_PIPELINE_FAILED
-    message: str
+    """Why a ratio failed. Set only when status is failed."""
+
+    code: Literal["IMAGE_PIPELINE_FAILED"] = Field(
+        default=IMAGE_PIPELINE_FAILED, description="Always IMAGE_PIPELINE_FAILED."
+    )
+    message: str = Field(..., description="Human-readable reason.")
 
 
 class ImageResult(BaseModel):
@@ -179,17 +244,27 @@ class ImageResult(BaseModel):
     fields and model_used are null and error is set.
     """
 
-    ratio: ImageRatio
-    status: ImageStatus
-    mime_type: Literal["image/png"] | None
-    width: int | None
-    height: int | None
-    image_base64: str | None
+    ratio: ImageRatio = Field(..., description="Ratio of this poster.")
+    status: ImageStatus = Field(..., description="success or failed.")
+    mime_type: Literal["image/png"] | None = Field(
+        ..., description="Always image/png on success."
+    )
+    width: int | None = Field(..., description="1080 for both ratios.")
+    height: int | None = Field(..., description="1350 for 4:5, 1920 for 9:16.")
+    image_base64: str | None = Field(
+        ..., description="PNG bytes, base64-encoded; at most 5 MB decoded."
+    )
     model_used: str | None = Field(
         ..., description="Gemini image model name, or 'default-background'."
     )
-    fallback_used: bool
-    error: ImageError | None
+    fallback_used: bool = Field(
+        ...,
+        description=(
+            "True when the background is not from the main Gemini image model "
+            "(backup model or default background); always true on failed."
+        ),
+    )
+    error: ImageError | None = Field(..., description="Set only when status is failed.")
 
     @model_validator(mode="after")
     def _consistent_with_status(self) -> Self:
@@ -246,6 +321,48 @@ class ImageResult(BaseModel):
 
 
 class GenerateImageResponse(BaseModel):
-    images: list[ImageResult] = Field(..., min_length=1)
-    disclaimer: str = AI_DRAFT_DISCLAIMER
-    latency_ms: int = Field(..., ge=0)
+    images: list[ImageResult] = Field(
+        ..., min_length=1, description="One result per requested ratio, same order."
+    )
+    disclaimer: str = Field(
+        default=AI_DRAFT_DISCLAIMER, description=_DISCLAIMER_DESCRIPTION
+    )
+    latency_ms: int = Field(..., ge=0, description=_LATENCY_DESCRIPTION)
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "images": [
+                        {
+                            "ratio": "4:5",
+                            "status": "success",
+                            "mime_type": "image/png",
+                            "width": 1080,
+                            "height": 1350,
+                            "image_base64": "iVBORw0KGgoAAAANSUhEUgAA...",
+                            "model_used": "gemini-3.1-flash-image",
+                            "fallback_used": False,
+                            "error": None,
+                        },
+                        {
+                            "ratio": "9:16",
+                            "status": "failed",
+                            "mime_type": None,
+                            "width": None,
+                            "height": None,
+                            "image_base64": None,
+                            "model_used": None,
+                            "fallback_used": True,
+                            "error": {
+                                "code": "IMAGE_PIPELINE_FAILED",
+                                "message": "Image could not be composited",
+                            },
+                        },
+                    ],
+                    "disclaimer": AI_DRAFT_DISCLAIMER,
+                    "latency_ms": 21500,
+                }
+            ]
+        }
+    }

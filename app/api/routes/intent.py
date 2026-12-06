@@ -15,7 +15,11 @@ router = APIRouter(tags=["intent"])
     summary="Classify the intent of a participant message",
     description=(
         "Classify a participant message into one of five Javara intents "
-        "using the trained tfidf-logreg-v1 model."
+        "(`tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`, "
+        "`di_luar_konteks`) using the trained tfidf-logreg-v1 model. "
+        "`is_confident` is false when `confidence` is below `threshold`. "
+        "For model testing and demos: `/chat` already classifies intent, "
+        "so the back-end does not call this in the production flow."
     ),
     response_model=PredictIntentResponse,
 )
