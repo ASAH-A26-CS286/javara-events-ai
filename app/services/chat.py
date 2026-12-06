@@ -27,7 +27,6 @@ from app.schemas.chat import (
 )
 from app.schemas.intent import Intent
 from app.services import rag
-from app.services.mock_classifier import CONFIDENCE_THRESHOLD
 
 _CLARIFY_REPLY = (
     "Maaf, saya belum yakin maksud pertanyaan Anda. Bisa ditulis ulang "
@@ -133,9 +132,10 @@ async def build_reply(
     rag_index: rag.RagIndex | None,
     settings: Settings,
     deadline: float,
+    threshold: float,
 ) -> ChatRouting:
     """deadline: seconds left for the reply; only the RAG route needs it."""
-    if confidence < CONFIDENCE_THRESHOLD:
+    if confidence < threshold:
         return ChatRouting(
             reply=_CLARIFY_REPLY, route=ChatRoute.CLARIFICATION, model_used="template"
         )
