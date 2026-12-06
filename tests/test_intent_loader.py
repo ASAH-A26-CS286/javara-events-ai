@@ -72,7 +72,13 @@ def test_load_fails_when_metadata_missing_required_field(tmp_path):
 
 def test_load_fails_when_labels_mismatch_intent_enum(tmp_path):
     bundle = _copy_bundle(tmp_path)
-    bad_labels = ["cara_daftar", "di_luar_konteks", "hubungi_admin", "info_javara", "unknown"]
+    bad_labels = [
+        "cara_daftar",
+        "di_luar_konteks",
+        "hubungi_admin",
+        "info_javara",
+        "unknown",
+    ]
     (bundle / "labels.json").write_text(json.dumps(bad_labels), encoding="utf-8")
     meta = json.loads((bundle / "metadata.json").read_text(encoding="utf-8"))
     meta["label_order"] = bad_labels

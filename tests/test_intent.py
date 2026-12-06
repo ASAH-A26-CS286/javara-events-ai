@@ -95,18 +95,14 @@ def test_predict_intent_rejects_missing_text(client):
 
 
 def test_predict_intent_rejects_too_long_text(client):
-    response = client.post(
-        "/predict-intent", json={"text": "x" * 501}, headers=HEADERS
-    )
+    response = client.post("/predict-intent", json={"text": "x" * 501}, headers=HEADERS)
 
     assert response.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
     assert response.json()["error"]["code"] == "VALIDATION_ERROR"
 
 
 def test_predict_intent_accepts_500_chars(client):
-    response = client.post(
-        "/predict-intent", json={"text": "x" * 500}, headers=HEADERS
-    )
+    response = client.post("/predict-intent", json={"text": "x" * 500}, headers=HEADERS)
 
     assert response.status_code == status.HTTP_200_OK
     body = response.json()
@@ -205,7 +201,6 @@ def test_training_serving_parity_matches_wbs_632_metrics(client):
         svc_resp = service.predict(text)
         assert api_body["intent"] == svc_resp.intent.value == expected
         assert api_body["scores"] == pytest.approx(svc_resp.scores, abs=1e-7)
-
 
 
 def test_heldout_150_sample_parity_when_intent_test_csv_provided(client):
