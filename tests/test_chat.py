@@ -1,6 +1,57 @@
+import pytest
 from fastapi import status
 
+from app.schemas.intent import Intent, PredictIntentResponse
+
 HEADERS = {"X-API-Key": "test-internal-key"}  # matches tests/conftest.py
+
+
+class FakeIntentClassifier:
+    """Deterministic stand-in for the trained intent model (threshold 0.30)."""
+
+    model_name = "tfidf-logreg"
+    model_version = "tfidf-logreg-v1"
+    threshold = 0.30
+
+    def predict(self, text: str) -> PredictIntentResponse:
+        lowered = text.lower()
+        if "presiden" in lowered:
+            intent, confidence = Intent.DI_LUAR_KONTEKS, 0.92
+        elif "halo" in lowered:
+            intent, confidence = Intent.DI_LUAR_KONTEKS, 0.20
+        elif "daftar" in lowered:
+            intent, confidence = Intent.CARA_DAFTAR, 0.90
+        elif "jual" in lowered:
+            intent, confidence = Intent.INFO_JAVARA, 0.90
+        elif "ngomong" in lowered or "orangnya" in lowered:
+            intent, confidence = Intent.HUBUNGI_ADMIN, 0.90
+        elif "event" in lowered or "kapan" in lowered:
+            intent, confidence = Intent.TANYA_EVENT, 0.90
+        else:
+            intent, confidence = Intent.DI_LUAR_KONTEKS, 0.90
+        rest = (1.0 - confidence) / (len(Intent) - 1)
+        scores = {
+            member.value: (confidence if member is intent else rest)
+            for member in Intent
+        }
+        return PredictIntentResponse(
+            intent=intent,
+            confidence=confidence,
+            is_confident=confidence >= self.threshold,
+            threshold=self.threshold,
+            model_used=self.model_version,
+            scores=scores,
+        )
+
+
+@pytest.fixture(autouse=True)
+def fake_intent_classifier(client):
+    client.app.state.intent_classifier = FakeIntentClassifier()
+    client.app.state.models_loaded = {
+        **getattr(client.app.state, "models_loaded", {}),
+        "intent": True,
+    }
+
 
 CURRENT_EVENT = {
     "id": "evt_001",
@@ -184,7 +235,7 @@ def test_chat_low_confidence_asks_for_clarification(client):
     body = response.json()
     assert body["route"] == "clarification"
     assert body["is_confident"] is False
-    assert body["confidence"] < 0.60
+    assert body["confidence"] < 0.30
     assert body["intent"] == "di_luar_konteks"
     assert "ditulis ulang" in body["reply"]
 
@@ -270,3 +321,16 @@ def test_chat_requires_api_key(client):
     )
 
     assert response.status_code == status.HTTP_401_UNAUTHORIZED
+
+
+def test_chat_returns_503_when_model_not_ready(client):
+    client.app.state.intent_classifier = None
+    client.app.state.models_loaded = {
+        **client.app.state.models_loaded,
+        "intent": False,
+    }
+
+    response = _chat(client, "Kapan eventnya?")
+
+    assert response.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
+    assert response.json()["error"]["code"] == "MODEL_NOT_READY"
