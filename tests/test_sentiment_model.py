@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from fastapi.testclient import TestClient
-
-from app.main import app
-from app.ml.sentiment_classifier import DEFAULT_SENTIMENT_MODEL_DIR, load_sentiment_classifier
+from app.ml.sentiment_classifier import (
+    DEFAULT_SENTIMENT_MODEL_DIR,
+    load_sentiment_classifier,
+)
 from app.schemas.sentiment import Sentiment
+
+HEADERS = {"X-API-Key": "test-internal-key"}
 
 
 def test_sentiment_artifacts_load_and_verify() -> None:
@@ -17,14 +19,14 @@ def test_sentiment_artifacts_load_and_verify() -> None:
     assert 0.0 <= pred.confidence <= 1.0
 
 
-def test_predict_sentiment_single_endpoint() -> None:
-    client = TestClient(app)
+def test_predict_sentiment_single_endpoint(client) -> None:
     resp = client.post(
         "/predict-sentiment",
         json={
             "text": "Antrean registrasi lama banget dan sound system sering putus.",
             "event_id": "evt-001",
         },
+        headers=HEADERS,
     )
     assert resp.status_code == 200
     body = resp.json()
@@ -33,13 +35,14 @@ def test_predict_sentiment_single_endpoint() -> None:
     assert body["model_used"] == "tfidf-logreg-sentiment-v1"
 
 
-def test_predict_sentiment_batch_preserves_order() -> None:
-    client = TestClient(app)
+def test_predict_sentiment_batch_preserves_order(client) -> None:
     items = [
         {"id": "fb-001", "text": "Acaranya menyenangkan dan tempatnya nyaman banget."},
         {"id": "fb-002", "text": "Kecewa, jadwalnya molor dan ruangan terasa pengap."},
     ]
-    resp = client.post("/predict-sentiment/batch", json={"items": items})
+    resp = client.post(
+        "/predict-sentiment/batch", json={"items": items}, headers=HEADERS
+    )
     assert resp.status_code == 200
     body = resp.json()
     assert body["model_used"] == "tfidf-logreg-sentiment-v1"

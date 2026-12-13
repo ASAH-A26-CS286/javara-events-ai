@@ -73,7 +73,9 @@ def _verify_checksums(model_dir: Path) -> None:
             continue
         parts = stripped.split("  ", 1)
         if len(parts) != 2:
-            raise SentimentModelLoadError(f"Malformed line in checksum.sha256: {stripped!r}")
+            raise SentimentModelLoadError(
+                f"Malformed line in checksum.sha256: {stripped!r}"
+            )
         parsed[parts[1]] = parts[0]
 
     expected_targets = {"model.joblib", "labels.json", "metadata.json"}
@@ -90,7 +92,9 @@ def _verify_checksums(model_dir: Path) -> None:
 
 def resolve_sentiment_model_dir(model_dir: Path | str | None = None) -> Path:
     """Resolve sentiment model directory against CWD or repository root."""
-    candidate = Path(model_dir) if model_dir is not None else DEFAULT_SENTIMENT_MODEL_DIR
+    candidate = (
+        Path(model_dir) if model_dir is not None else DEFAULT_SENTIMENT_MODEL_DIR
+    )
     if candidate.is_absolute() or candidate.exists():
         return candidate
     repo_root = Path(__file__).resolve().parents[2]
@@ -133,7 +137,9 @@ class SentimentClassifierService:
         except Exception as exc:
             raise SentimentInferenceError(f"Sentiment inference failed: {exc}") from exc
 
-    def predict_batch(self, items: list[tuple[str, str]]) -> list[SentimentBatchItemResult]:
+    def predict_batch(
+        self, items: list[tuple[str, str]]
+    ) -> list[SentimentBatchItemResult]:
         """Classify a batch of `(item_id, text)` pairs preserving request order."""
         try:
             cleaned = [preprocess_text(text) for _, text in items]
@@ -152,13 +158,19 @@ class SentimentClassifierService:
                 )
             return results
         except Exception as exc:
-            raise SentimentInferenceError(f"Sentiment batch inference failed: {exc}") from exc
+            raise SentimentInferenceError(
+                f"Sentiment batch inference failed: {exc}"
+            ) from exc
 
 
-def load_sentiment_classifier(model_dir: Path | str | None = None) -> SentimentClassifierService:
+def load_sentiment_classifier(
+    model_dir: Path | str | None = None,
+) -> SentimentClassifierService:
     """Verify checksums, metadata, sklearn version, and load the sentiment model."""
     resolved_dir = resolve_sentiment_model_dir(model_dir)
-    missing = [name for name in REQUIRED_ARTIFACT_FILES if not (resolved_dir / name).is_file()]
+    missing = [
+        name for name in REQUIRED_ARTIFACT_FILES if not (resolved_dir / name).is_file()
+    ]
     if missing:
         raise SentimentModelLoadError(
             f"Missing required sentiment artifact file(s) in {resolved_dir}: {missing}"
@@ -166,12 +178,18 @@ def load_sentiment_classifier(model_dir: Path | str | None = None) -> SentimentC
 
     _verify_checksums(resolved_dir)
 
-    metadata: dict[str, Any] = json.loads((resolved_dir / "metadata.json").read_text(encoding="utf-8"))
-    labels: list[str] = json.loads((resolved_dir / "labels.json").read_text(encoding="utf-8"))
+    metadata: dict[str, Any] = json.loads(
+        (resolved_dir / "metadata.json").read_text(encoding="utf-8")
+    )
+    labels: list[str] = json.loads(
+        (resolved_dir / "labels.json").read_text(encoding="utf-8")
+    )
 
     missing_fields = [f for f in REQUIRED_METADATA_FIELDS if f not in metadata]
     if missing_fields:
-        raise SentimentModelLoadError(f"metadata.json missing required fields: {missing_fields}")
+        raise SentimentModelLoadError(
+            f"metadata.json missing required fields: {missing_fields}"
+        )
 
     if str(metadata["preprocessing_version"]) != PREPROCESSING_VERSION:
         raise SentimentModelLoadError(
@@ -179,20 +197,27 @@ def load_sentiment_classifier(model_dir: Path | str | None = None) -> SentimentC
             f"runtime={PREPROCESSING_VERSION!r}"
         )
 
-    if _major_minor(str(metadata["sklearn_version"])) != _major_minor(sklearn.__version__):
+    if _major_minor(str(metadata["sklearn_version"])) != _major_minor(
+        sklearn.__version__
+    ):
         raise SentimentModelLoadError(
             f"scikit-learn version mismatch: artifact={metadata['sklearn_version']!r}, "
             f"runtime={sklearn.__version__!r}"
         )
 
-    if labels != list(metadata["label_order"]) or set(labels) != EXPECTED_SENTIMENT_VALUES:
+    if (
+        labels != list(metadata["label_order"])
+        or set(labels) != EXPECTED_SENTIMENT_VALUES
+    ):
         raise SentimentModelLoadError(
             f"Label contract mismatch: labels.json={labels}, metadata={metadata['label_order']}"
         )
 
     model = joblib.load(resolved_dir / "model.joblib")
     if not hasattr(model, "predict_proba"):
-        raise SentimentModelLoadError("Loaded sentiment model must expose predict_proba")
+        raise SentimentModelLoadError(
+            "Loaded sentiment model must expose predict_proba"
+        )
 
     model_classes = [str(c) for c in model.classes_]
     if model_classes != labels:
@@ -200,7 +225,9 @@ def load_sentiment_classifier(model_dir: Path | str | None = None) -> SentimentC
             f"model.classes_ {model_classes} does not match labels.json {labels}"
         )
 
-    service = SentimentClassifierService(model=model, metadata=metadata, label_order=labels)
+    service = SentimentClassifierService(
+        model=model, metadata=metadata, label_order=labels
+    )
     # Startup smoke test
     _ = service.predict("Acara workshop Javara ini sangat bermanfaat dan rapi.")
     return service
