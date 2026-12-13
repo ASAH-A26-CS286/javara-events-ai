@@ -1,15 +1,16 @@
+"""FastAPI routes for /predict-sentiment and /predict-sentiment/batch (WBS 9.2.1)."""
+
 import logging
 
 from fastapi import APIRouter
 
+from app.ml.sentiment_classifier import get_sentiment_classifier
 from app.schemas.sentiment import (
     PredictSentimentRequest,
     PredictSentimentResponse,
-    SentimentBatchItemResult,
     SentimentBatchRequest,
     SentimentBatchResponse,
 )
-from app.services.mock_classifier import MOCK_MODEL_USED, predict_sentiment_mock
 
 logger = logging.getLogger(__name__)
 
@@ -20,22 +21,16 @@ router = APIRouter(tags=["sentiment"])
     "/predict-sentiment",
     summary="Classify the sentiment of a participant feedback",
     description=(
-        "Labels one feedback text `positive` or `negative`. `event_id` is only "
-        'logged. Returns `model_used: "mock"` until the trained model is loaded.'
+        "Labels one feedback text `positive` or `negative` using the trained "
+        "`tfidf-logreg-sentiment-v1` model. `event_id` is log-only."
     ),
     response_model=PredictSentimentResponse,
 )
 def predict_sentiment(request: PredictSentimentRequest) -> PredictSentimentResponse:
-    # MOCK: keyword classifier until the trained model lands.
-    # event_id is log-only per the API contract.
     if request.event_id is not None:
         logger.info("sentiment request for event %s", request.event_id)
-    sentiment, confidence = predict_sentiment_mock(request.text)
-    return PredictSentimentResponse(
-        sentiment=sentiment,
-        confidence=confidence,
-        model_used=MOCK_MODEL_USED,
-    )
+    classifier = get_sentiment_classifier()
+    return classifier.predict(request.text)
 
 
 @router.post(
@@ -50,13 +45,6 @@ def predict_sentiment(request: PredictSentimentRequest) -> PredictSentimentRespo
 def predict_sentiment_batch(
     request: SentimentBatchRequest,
 ) -> SentimentBatchResponse:
-    # MOCK: same keyword classifier, applied per item in request order.
-    results = []
-    for item in request.items:
-        sentiment, confidence = predict_sentiment_mock(item.text)
-        results.append(
-            SentimentBatchItemResult(
-                id=item.id, sentiment=sentiment, confidence=confidence
-            )
-        )
-    return SentimentBatchResponse(results=results, model_used=MOCK_MODEL_USED)
+    classifier = get_sentiment_classifier()
+    results = classifier.predict_batch([(item.id, item.text) for item in request.items])
+    return SentimentBatchResponse(results=results, model_used=classifier.model_used)
