@@ -2,9 +2,14 @@
 
 import logging
 
-from fastapi import APIRouter
+from fastapi import APIRouter, status
 
-from app.ml.sentiment_classifier import get_sentiment_classifier
+from app.core.errors import error_response
+from app.ml.sentiment_classifier import (
+    SentimentInferenceError,
+    SentimentModelLoadError,
+    get_sentiment_classifier,
+)
 from app.schemas.sentiment import (
     PredictSentimentRequest,
     PredictSentimentResponse,
@@ -29,8 +34,23 @@ router = APIRouter(tags=["sentiment"])
 def predict_sentiment(request: PredictSentimentRequest) -> PredictSentimentResponse:
     if request.event_id is not None:
         logger.info("sentiment request for event %s", request.event_id)
-    classifier = get_sentiment_classifier()
-    return classifier.predict(request.text)
+    try:
+        classifier = get_sentiment_classifier()
+        return classifier.predict(request.text)
+    except SentimentModelLoadError:
+        logger.exception("Sentiment prediction rejected: model not ready")
+        return error_response(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "MODEL_NOT_READY",
+            "Sentiment classification model is not loaded",
+        )
+    except SentimentInferenceError:
+        logger.exception("Sentiment prediction failed")
+        return error_response(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "INTERNAL_SERVER_ERROR",
+            "Internal server error",
+        )
 
 
 @router.post(
@@ -45,6 +65,23 @@ def predict_sentiment(request: PredictSentimentRequest) -> PredictSentimentRespo
 def predict_sentiment_batch(
     request: SentimentBatchRequest,
 ) -> SentimentBatchResponse:
-    classifier = get_sentiment_classifier()
-    results = classifier.predict_batch([(item.id, item.text) for item in request.items])
+    try:
+        classifier = get_sentiment_classifier()
+        results = classifier.predict_batch(
+            [(item.id, item.text) for item in request.items]
+        )
+    except SentimentModelLoadError:
+        logger.exception("Sentiment batch rejected: model not ready")
+        return error_response(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "MODEL_NOT_READY",
+            "Sentiment classification model is not loaded",
+        )
+    except SentimentInferenceError:
+        logger.exception("Sentiment batch prediction failed")
+        return error_response(
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+            "INTERNAL_SERVER_ERROR",
+            "Internal server error",
+        )
     return SentimentBatchResponse(results=results, model_used=classifier.model_used)

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from app.api.routes import sentiment as sentiment_routes
 from app.ml.sentiment_classifier import (
     DEFAULT_SENTIMENT_MODEL_DIR,
+    SentimentModelLoadError,
     load_sentiment_classifier,
 )
 from app.schemas.sentiment import Sentiment
@@ -50,3 +52,23 @@ def test_predict_sentiment_batch_preserves_order(client) -> None:
     for row in body["results"]:
         assert row["sentiment"] in {"positive", "negative"}
         assert 0.0 <= row["confidence"] <= 1.0
+
+
+def test_predict_sentiment_model_not_ready(client, monkeypatch) -> None:
+    def _raise() -> None:
+        raise SentimentModelLoadError("artifact missing")
+
+    monkeypatch.setattr(sentiment_routes, "get_sentiment_classifier", _raise)
+
+    single = client.post(
+        "/predict-sentiment", json={"text": "Acaranya seru."}, headers=HEADERS
+    )
+    batch = client.post(
+        "/predict-sentiment/batch",
+        json={"items": [{"id": "fb-001", "text": "Acaranya seru."}]},
+        headers=HEADERS,
+    )
+
+    for resp in (single, batch):
+        assert resp.status_code == 503
+        assert resp.json()["error"]["code"] == "MODEL_NOT_READY"
