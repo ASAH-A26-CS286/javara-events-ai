@@ -16,6 +16,12 @@ MODEL_DIR = (
     Path(__file__).resolve().parents[1] / "models" / "intent" / "tfidf-logreg-v1"
 )
 SNAPSHOT_TEST_CSV_ENV = "INTENT_TEST_CSV"
+# The javara-events-data CSVs still use the dataset's original names for two
+# classes; the model and API use the canonical Intent values.
+DATASET_LABEL_ALIASES = {
+    "info_event": "tanya_event",
+    "out_of_context": "di_luar_konteks",
+}
 
 ALL_INTENTS = {
     "tanya_event",
@@ -191,7 +197,7 @@ def test_predict_intent_logs_metadata_without_raw_user_text(client, caplog):
     assert hasattr(rec, "latency_ms")
 
 
-def test_training_serving_parity_matches_wbs_632_metrics(client):
+def test_training_serving_parity_across_representative_cases(client):
     # Always verify deterministic service parity across the 15 representative cases
     service = client.app.state.intent_classifier
     for text, expected in INTENT_CASES:
@@ -228,7 +234,7 @@ def test_heldout_150_sample_parity_when_intent_test_csv_provided(client):
             )
             assert resp.status_code == status.HTTP_200_OK
             body = resp.json()
-            y_true.append(row["intent"])
+            y_true.append(DATASET_LABEL_ALIASES.get(row["intent"], row["intent"]))
             y_pred.append(body["intent"])
 
     assert len(y_true) == 150

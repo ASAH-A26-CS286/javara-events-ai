@@ -2,7 +2,7 @@
 
 Designed to be invoked explicitly prior to scikit-learn TF-IDF vectorization so
 saved .joblib pipelines remain 100% self-contained with zero custom pickle deps.
-Identical preprocessing is reused across WBS 6.2.3, 6.3.1, 6.3.2, and 6.4.1.
+The same preprocessing runs in training, evaluation, and serving.
 """
 
 from __future__ import annotations

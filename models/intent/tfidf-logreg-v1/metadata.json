@@ -1,5 +1,5 @@
 {
-  "model_name": "TF-IDF + Tuned LogisticRegression (WBS 6.3.2 Winner)",
+  "model_name": "TF-IDF + Tuned LogisticRegression",
   "model_version": "tfidf-logreg-v1",
   "trained_at": "2026-12-05T05:46:07Z",
   "dataset_version": "intent-v1.2.0 (train=450 rows)",
@@ -27,7 +27,7 @@
     "test_f1_macro": 0.845735
   },
   "preprocessing_version": "v1.0.0",
-  "preprocessing_sha256": "1452ac4f86b86e025af203a51a4fca949c862c94352b5bc6d1890ef176f4cf8e",
+  "preprocessing_sha256": "5499c9da3234af7b6b10d72c569ee40cddaa9e3d5e190ce37b9ca16cf6b6ee25",
   "score_method": "predict_proba",
   "best_params": {
     "tfidf__sublinear_tf": true,

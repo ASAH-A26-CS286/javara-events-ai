@@ -1,4 +1,4 @@
-"""Production intent classification model loader and inference service (WBS 6.4.1)."""
+"""Production intent classification model loader and inference service."""
 
 from __future__ import annotations
 
