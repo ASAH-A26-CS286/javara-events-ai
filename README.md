@@ -354,18 +354,25 @@ runs the real one.
 
 | Name | Used for | Link |
 |---|---|---|
-| Gemini `gemini-3.5-flash-lite` | Caption generation, RAG answer trial | https://ai.google.dev/gemini-api/docs |
+| Gemini `gemini-3.5-flash-lite` | Caption generation; RAG answer fallback after the SLM | https://ai.google.dev/gemini-api/docs |
 | Gemini `gemini-3.1-flash-image`, `gemini-2.5-flash-image` | Poster backgrounds (main and backup) | https://ai.google.dev/gemini-api/docs/image-generation |
 | Gemini `gemini-embedding-001` | RAG embeddings | https://ai.google.dev/gemini-api/docs/embeddings |
+| Gemma 4 `gemma4:e2b` (Google, [Apache-2.0](https://gemma.ai/resources/apache-2/)) | Main RAG answer generator, self-hosted in `javara-events-slm` | https://ollama.com/library/gemma4 |
+| [Ollama](https://github.com/ollama/ollama) (MIT) | Serving the SLM on Cloud Run (`slm/Dockerfile`) | https://github.com/ollama/ollama |
 
 ### Data and assets
 
 - **Knowledge base (RAG):** supplied by the Data Science team
-  (`javara-events-data`); each document lists its own `source`.
+  ([`javara-events-data/data/knowledge-base/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/knowledge-base)); each
+  document lists its own `source`.
   `tests/fixtures/kb/` is made-up sample data for tests only.
-- **Intent and sentiment datasets:** supplied by the Data Science team
-  (`javara-events-data`). The intent dataset is synthetic (600 Indonesian
-  utterances); see [Intent and sentiment models](#intent-and-sentiment-models).
+- **Intent dataset:** synthetic, 600 Indonesian utterances (450 train / 150
+  test), made by the Data Science team:
+  [`javara-events-data/data/intent/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/intent).
+- **Sentiment dataset:** synthetic participant feedback, 400 rows (320 train /
+  80 test), made by the Data Science team:
+  [`javara-events-data/data/sentiment/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/sentiment).
+  Details of both: [Intent and sentiment models](#intent-and-sentiment-models).
 - **Brand profile** (`app/prompts/brand_profile_v1.yaml`): the Javara x
   Dicoding use-case document, public media articles about Javara, and an
   analysis of public Instagram posts. Each point in the file names its
@@ -385,10 +392,11 @@ runs the real one.
 | [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | HTTP client |
 | [PyYAML](https://github.com/yaml/pyyaml) | MIT | Prompt, few-shot, and brand-profile files |
 | [Pillow](https://github.com/python-pillow/Pillow) | MIT-CMU | Fitting poster backgrounds to the canvas, PNG encoding |
-| [scikit-learn](https://github.com/scikit-learn/scikit-learn) | BSD-3-Clause | Intent model (TF-IDF + Logistic Regression), metrics in tests |
+| [scikit-learn](https://github.com/scikit-learn/scikit-learn) | BSD-3-Clause | Intent and sentiment models (TF-IDF + Logistic Regression), metrics in tests |
 | [joblib](https://github.com/joblib/joblib) | BSD-3-Clause | Loading the exported model bundle |
 | [NumPy](https://github.com/numpy/numpy) | BSD-3-Clause | Probability checks during inference |
 | [pytest](https://github.com/pytest-dev/pytest), [pytest-asyncio](https://github.com/pytest-dev/pytest-asyncio) | MIT, Apache-2.0 | Tests |
 | [Ruff](https://github.com/astral-sh/ruff) | MIT | Lint and format |
 | [pre-commit](https://github.com/pre-commit/pre-commit) | MIT | Git hooks |
+| [detect-secrets](https://github.com/Yelp/detect-secrets) | Apache-2.0 | Secret scan in pre-commit |
 | [uv](https://github.com/astral-sh/uv) | MIT / Apache-2.0 | Dependency management and Docker build |
