@@ -43,7 +43,7 @@ class PredictIntentResponse(BaseModel):
         ..., ge=0.0, le=1.0, description="Confidence threshold in use."
     )
     model_used: str = Field(
-        ..., description="Intent model name, or 'mock' while the mock is used."
+        ..., description="Intent model version, e.g. `tfidf-logreg-v1`."
     )
     scores: dict[str, float] = Field(
         ..., description="Score per intent, keyed by intent value; sums to 1."
@@ -54,16 +54,16 @@ class PredictIntentResponse(BaseModel):
             "examples": [
                 {
                     "intent": "tanya_event",
-                    "confidence": 0.91,
+                    "confidence": 0.485,
                     "is_confident": True,
-                    "threshold": 0.6,
-                    "model_used": "tfidf-linear-svm-v1",
+                    "threshold": 0.3,
+                    "model_used": "tfidf-logreg-v1",
                     "scores": {
-                        "tanya_event": 0.91,
-                        "cara_daftar": 0.04,
-                        "info_javara": 0.03,
-                        "hubungi_admin": 0.01,
-                        "di_luar_konteks": 0.01,
+                        "tanya_event": 0.485,
+                        "cara_daftar": 0.1885,
+                        "hubungi_admin": 0.1326,
+                        "di_luar_konteks": 0.1194,
+                        "info_javara": 0.0745,
                     },
                 }
             ]

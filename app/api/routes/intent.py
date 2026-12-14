@@ -4,6 +4,7 @@ import time
 from fastapi import APIRouter, Request, status
 
 from app.core.errors import error_response
+from app.schemas.common import error_responses
 from app.schemas.intent import PredictIntentRequest, PredictIntentResponse
 
 logger = logging.getLogger(__name__)
@@ -22,6 +23,7 @@ router = APIRouter(tags=["intent"])
         "so the back-end does not call this in the production flow."
     ),
     response_model=PredictIntentResponse,
+    responses=error_responses(503),
 )
 def predict_intent(
     request: Request, payload: PredictIntentRequest
