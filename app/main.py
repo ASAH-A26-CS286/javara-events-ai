@@ -70,6 +70,12 @@ async def lifespan(app: FastAPI):
     except IntentModelLoadError as exc:
         logger.error("Failed to load intent classifier on startup: %s", exc)
         intent_classifier = None
+    except Exception:
+        # A malformed bundle can raise outside the loader's own checks (e.g.
+        # TypeError, UnicodeDecodeError). Keep the service up: only the
+        # intent-dependent routes answer 503 MODEL_NOT_READY.
+        logger.exception("Unexpected error loading intent classifier on startup")
+        intent_classifier = None
 
     app.state.intent_classifier = intent_classifier
     # Sentiment still runs on mock classifiers until the sentiment model lands.

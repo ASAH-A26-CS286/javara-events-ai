@@ -36,3 +36,28 @@ def test_health_reports_intent_false_when_model_dir_missing(monkeypatch):
         }
     finally:
         get_settings.cache_clear()
+
+
+def test_unexpected_intent_load_error_keeps_service_up(monkeypatch):
+    import app.main as main_module
+
+    def _broken_loader(_model_dir):
+        raise TypeError("'int' object is not iterable")
+
+    monkeypatch.setattr(main_module, "load_intent_classifier", _broken_loader)
+    get_settings.cache_clear()
+    try:
+        with TestClient(create_app()) as test_client:
+            body = test_client.get("/health").json()
+            intent_resp = test_client.post(
+                "/predict-intent",
+                json={"text": "Kapan event masak bareng?"},
+                headers={"X-API-Key": "test-internal-key"},
+            )
+    finally:
+        get_settings.cache_clear()
+
+    assert body["status"] == "ok"
+    assert body["models_loaded"]["intent"] is False
+    assert intent_resp.status_code == 503
+    assert intent_resp.json()["error"]["code"] == "MODEL_NOT_READY"
