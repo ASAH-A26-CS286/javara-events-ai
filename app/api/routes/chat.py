@@ -6,6 +6,7 @@ from fastapi import APIRouter, Request, status
 from app.core.config import get_settings
 from app.core.errors import error_response
 from app.schemas.chat import ChatRequest, ChatResponse
+from app.schemas.common import error_responses
 from app.services.chat import apply_event_guard, build_reply
 
 logger = logging.getLogger(__name__)
@@ -16,18 +17,23 @@ router = APIRouter(tags=["chat"])
     "/chat",
     summary="Answer a participant message via intent routing",
     description=(
-        "Single-turn: no conversation history is kept. The message intent picks "
-        "the route:\n\n"
+        "Single-turn: no conversation history is kept. The trained intent model "
+        "classifies the message and its intent picks the route:\n\n"
         "- `tanya_event` -> answered from `event_context` (`event_context`)\n"
         "- `cara_daftar` -> template with the registration link (`template`)\n"
         "- `info_javara` -> knowledge-base answer (`rag`)\n"
         "- `hubungi_admin` -> `escalate`; on telegram `escalate_to_admin: true`, "
         "on web the reply points to the Telegram bot\n"
         "- `di_luar_konteks` -> polite decline (`out_of_scope`)\n"
-        "- confidence below the threshold -> `clarification`\n\n"
+        "- confidence below the model threshold -> `clarification`\n\n"
+        "When `info_javara` wins by less than 0.25 over `tanya_event` and the "
+        "message mentions an event or time (e.g. `kapan`, `jadwal`, `workshop`), "
+        "the message is routed as `tanya_event`.\n\n"
+        "Returns `503 MODEL_NOT_READY` when the intent model is not loaded. "
         "The response carries the log metadata the back-end stores."
     ),
     response_model=ChatResponse,
+    responses=error_responses(503),
 )
 async def chat(payload: ChatRequest, request: Request) -> ChatResponse:
     settings = get_settings()

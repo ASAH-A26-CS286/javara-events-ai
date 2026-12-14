@@ -336,37 +336,94 @@ def test_chat_returns_503_when_model_not_ready(client):
     assert response.json()["error"]["code"] == "MODEL_NOT_READY"
 
 
+# Keyed by intent value, the shape PredictIntentResponse.scores has.
+NEAR_TIE_SCORES = {
+    "info_javara": 0.42,
+    "tanya_event": 0.30,
+    "cara_daftar": 0.10,
+    "hubungi_admin": 0.09,
+    "di_luar_konteks": 0.09,
+}
+
+
+class NearTieIntentClassifier(FakeIntentClassifier):
+    """info_javara wins narrowly over tanya_event, whatever the text."""
+
+    def predict(self, text: str) -> PredictIntentResponse:
+        return PredictIntentResponse(
+            intent=Intent.INFO_JAVARA,
+            confidence=NEAR_TIE_SCORES["info_javara"],
+            is_confident=True,
+            threshold=self.threshold,
+            model_used=self.model_version,
+            scores=dict(NEAR_TIE_SCORES),
+        )
+
+
 def test_event_guard_flips_near_tie_with_event_signal():
-    from app.schemas.intent import Intent
     from app.services.chat import apply_event_guard
 
-    scores = {
-        Intent.INFO_JAVARA: 0.42,
-        Intent.TANYA_EVENT: 0.30,
-        Intent.CARA_DAFTAR: 0.10,
-        Intent.HUBUNGI_ADMIN: 0.09,
-        Intent.DI_LUAR_KONTEKS: 0.09,
-    }
     intent, confidence = apply_event_guard(
-        "Kapan workshop Javara diadakan?", Intent.INFO_JAVARA, scores
+        "Kapan workshop Javara diadakan?", Intent.INFO_JAVARA, NEAR_TIE_SCORES
     )
     assert intent is Intent.TANYA_EVENT
     assert confidence == 0.30
 
 
 def test_event_guard_keeps_info_javara_without_event_signal():
-    from app.schemas.intent import Intent
     from app.services.chat import apply_event_guard
 
-    scores = {
-        Intent.INFO_JAVARA: 0.42,
-        Intent.TANYA_EVENT: 0.30,
-        Intent.CARA_DAFTAR: 0.10,
-        Intent.HUBUNGI_ADMIN: 0.09,
-        Intent.DI_LUAR_KONTEKS: 0.09,
-    }
     intent, confidence = apply_event_guard(
-        "Javara itu toko apa?", Intent.INFO_JAVARA, scores
+        "Javara itu toko apa?", Intent.INFO_JAVARA, NEAR_TIE_SCORES
     )
     assert intent is Intent.INFO_JAVARA
     assert confidence == 0.42
+
+
+def test_event_guard_keeps_info_javara_when_margin_is_wide():
+    from app.services.chat import apply_event_guard
+
+    scores = {**NEAR_TIE_SCORES, "info_javara": 0.60, "tanya_event": 0.12}
+    intent, confidence = apply_event_guard(
+        "Kapan workshop Javara diadakan?", Intent.INFO_JAVARA, scores
+    )
+    assert intent is Intent.INFO_JAVARA
+    assert confidence == 0.60
+
+
+def test_event_guard_works_on_real_classifier_output(client):
+    # Scores straight from PredictIntentResponse, not hand-built dicts.
+    from app.services.chat import apply_event_guard
+
+    result = NearTieIntentClassifier().predict("Kapan workshop Javara diadakan?")
+    intent, _ = apply_event_guard(
+        "Kapan workshop Javara diadakan?", result.intent, result.scores
+    )
+    assert intent is Intent.TANYA_EVENT
+
+
+def test_chat_routes_near_tie_event_question_to_event_context(client):
+    client.app.state.intent_classifier = NearTieIntentClassifier()
+
+    response = _chat(
+        client,
+        "Kapan workshop Javara diadakan?",
+        event_context={**EMPTY_CONTEXT, "current_event": CURRENT_EVENT},
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+    body = response.json()
+    assert body["intent"] == "tanya_event"
+    assert body["route"] == "event_context"
+    assert body["confidence"] == 0.30
+    assert "Workshop Fermentasi Pangan Nusantara" in body["reply"]
+
+
+def test_chat_keeps_info_javara_near_tie_without_event_signal(client):
+    client.app.state.intent_classifier = NearTieIntentClassifier()
+
+    response = _chat(client, "Javara itu toko apa?")
+
+    body = response.json()
+    assert body["intent"] == "info_javara"
+    assert body["route"] == "rag"

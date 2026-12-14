@@ -65,7 +65,7 @@ _EVENT_GUARD_MARGIN = 0.25
 
 
 def apply_event_guard(
-    message: str, intent: Intent, scores: dict[Intent, float]
+    message: str, intent: Intent, scores: dict[str, float]
 ) -> tuple[Intent, float]:
     """Route near-tie info_javara predictions with event signals to tanya_event.
 
@@ -74,18 +74,21 @@ def apply_event_guard(
     less than the margin over tanya_event and the text carries an event or
     time signal, treat the message as tanya_event. Returns the (possibly
     flipped) intent and its score.
+
+    `scores` is keyed by intent value (plain strings), as the classifier
+    returns it.
     """
     if intent is not Intent.INFO_JAVARA:
-        return intent, scores[intent]
+        return intent, scores[intent.value]
     ranked = sorted(scores.items(), key=lambda kv: -kv[1])
     if (
         len(ranked) > 1
-        and ranked[1][0] is Intent.TANYA_EVENT
+        and ranked[1][0] == Intent.TANYA_EVENT.value
         and ranked[0][1] - ranked[1][1] < _EVENT_GUARD_MARGIN
         and _EVENT_SIGNAL.search(message)
     ):
         return Intent.TANYA_EVENT, ranked[1][1]
-    return intent, scores[intent]
+    return intent, scores[intent.value]
 
 
 @dataclass

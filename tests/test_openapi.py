@@ -57,8 +57,9 @@ def test_protected_endpoints_document_error_envelope(openapi, path):
         assert schema == {"$ref": "#/components/schemas/ErrorResponse"}, status_code
 
 
-def test_predict_intent_documents_model_not_ready(openapi):
-    response = openapi["paths"]["/predict-intent"]["post"]["responses"]["503"]
+@pytest.mark.parametrize("path", ["/predict-intent", "/chat"])
+def test_intent_endpoints_document_model_not_ready(openapi, path):
+    response = openapi["paths"][path]["post"]["responses"]["503"]
     content = response["content"]["application/json"]
     assert content["schema"] == {"$ref": "#/components/schemas/ErrorResponse"}
     assert content["example"]["error"]["code"] == "MODEL_NOT_READY"

@@ -1,4 +1,4 @@
-# Penilaian 10 Event Uji (WBS 7.4.2)
+# Penilaian 10 Event Uji
 
 Lembar penilaian generator konten promosi untuk 10 event uji Javara. Caption dihasilkan lokal dengan template deterministik (jalur fallback generator) dan prompt gambar dibangun dari layout spec yang sama dengan service, tanpa panggilan API eksternal. Dua penilai mengisi skor 1-5 untuk tiap kriteria: relevansi, bahasa, daya tarik, kesesuaian brand.
 
