@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -11,6 +10,7 @@ import joblib
 import numpy as np
 import sklearn
 
+from app.ml.bundle import major_minor, verify_checksums
 from app.nlp import PREPROCESSING_VERSION, preprocess_text
 from app.schemas.sentiment import (
     PredictSentimentResponse,
@@ -52,43 +52,6 @@ class SentimentInferenceError(RuntimeError):
     """Raised when runtime prediction fails on a loaded sentiment model."""
 
 
-def _sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _major_minor(version_str: str) -> tuple[str, str]:
-    parts = str(version_str).strip().split(".")
-    if len(parts) < 2:
-        raise SentimentModelLoadError(f"Invalid version format: {version_str!r}")
-    return parts[0], parts[1]
-
-
-def _verify_checksums(model_dir: Path) -> None:
-    checksum_path = model_dir / "checksum.sha256"
-    parsed: dict[str, str] = {}
-    for line in checksum_path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if not stripped:
-            continue
-        parts = stripped.split("  ", 1)
-        if len(parts) != 2:
-            raise SentimentModelLoadError(
-                f"Malformed line in checksum.sha256: {stripped!r}"
-            )
-        parsed[parts[1]] = parts[0]
-
-    expected_targets = {"model.joblib", "labels.json", "metadata.json"}
-    if set(parsed.keys()) != expected_targets:
-        raise SentimentModelLoadError(
-            f"checksum.sha256 must list {sorted(expected_targets)}, got {sorted(parsed.keys())}"
-        )
-
-    for filename, expected_sha in parsed.items():
-        actual_sha = _sha256_file(model_dir / filename)
-        if actual_sha != expected_sha:
-            raise SentimentModelLoadError(f"SHA-256 mismatch for {filename}")
-
-
 def resolve_sentiment_model_dir(model_dir: Path | str | None = None) -> Path:
     """Resolve sentiment model directory against CWD or repository root."""
     candidate = (
@@ -114,6 +77,10 @@ class SentimentClassifierService:
         self.metadata = metadata
         self.model_name: str = str(metadata["model_name"])
         self.model_version: str = str(metadata["model_version"])
+        # The intent bundle's model_version is already the full id
+        # ("tfidf-logreg-v1"); this bundle's is only "v1", so the id joins the
+        # two ("tfidf-logreg-sentiment-v1"). tests/test_sentiment_model.py
+        # pins the result.
         self.model_used: str = f"{self.model_name}-{self.model_version}"
         self.threshold: float = float(metadata["threshold"])
         self.preprocessing_version: str = str(metadata["preprocessing_version"])
@@ -176,7 +143,7 @@ def load_sentiment_classifier(
         )
 
     try:
-        _verify_checksums(resolved_dir)
+        verify_checksums(resolved_dir, SentimentModelLoadError)
         metadata = json.loads(
             (resolved_dir / "metadata.json").read_text(encoding="utf-8")
         )
@@ -201,15 +168,26 @@ def load_sentiment_classifier(
             f"metadata.json missing required fields: {missing_fields}"
         )
 
+    try:
+        threshold = float(metadata["threshold"])
+    except (TypeError, ValueError) as exc:
+        raise SentimentModelLoadError(
+            f"Invalid threshold in metadata.json: {metadata['threshold']!r}"
+        ) from exc
+    if not (0.0 < threshold < 1.0):
+        raise SentimentModelLoadError(
+            f"Threshold must lie strictly within (0, 1), got {threshold}"
+        )
+
     if str(metadata["preprocessing_version"]) != PREPROCESSING_VERSION:
         raise SentimentModelLoadError(
             f"preprocessing_version mismatch: artifact={metadata['preprocessing_version']!r}, "
             f"runtime={PREPROCESSING_VERSION!r}"
         )
 
-    if _major_minor(str(metadata["sklearn_version"])) != _major_minor(
-        sklearn.__version__
-    ):
+    if major_minor(
+        str(metadata["sklearn_version"]), SentimentModelLoadError
+    ) != major_minor(sklearn.__version__, SentimentModelLoadError):
         raise SentimentModelLoadError(
             f"scikit-learn version mismatch: artifact={metadata['sklearn_version']!r}, "
             f"runtime={sklearn.__version__!r}"

@@ -68,6 +68,9 @@ async def lifespan(app: FastAPI):
                 "model_name": intent_classifier.model_name,
                 "model_version": intent_classifier.model_version,
                 "threshold": intent_classifier.threshold,
+                # Bundles are trained outside this service; a different
+                # Python than the runtime is not checked, only logged.
+                "trained_python": intent_classifier.metadata.get("python_version"),
             },
         )
     except IntentModelLoadError as exc:
@@ -90,6 +93,7 @@ async def lifespan(app: FastAPI):
             extra={
                 "model_name": sentiment_classifier.model_name,
                 "model_version": sentiment_classifier.model_version,
+                "trained_python": sentiment_classifier.metadata.get("python_version"),
             },
         )
     except SentimentModelLoadError as exc:

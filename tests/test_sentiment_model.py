@@ -146,10 +146,11 @@ def test_corrupt_bundle_raises_load_error(tmp_path, filename, content) -> None:
         load_sentiment_classifier(bundle)
 
 
-def test_invalid_threshold_raises_load_error(tmp_path) -> None:
+@pytest.mark.parametrize("threshold", ["high", 0, 1.5])
+def test_invalid_threshold_raises_load_error(tmp_path, threshold) -> None:
     bundle = _copy_bundle(tmp_path)
     meta = json.loads((bundle / "metadata.json").read_text(encoding="utf-8"))
-    meta["threshold"] = "high"
+    meta["threshold"] = threshold
     (bundle / "metadata.json").write_text(json.dumps(meta), encoding="utf-8")
     _rewrite_checksums(bundle)
 
