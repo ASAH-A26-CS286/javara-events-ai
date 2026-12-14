@@ -136,13 +136,17 @@ the SLM and Gemini.
 | `hubungi_admin` | `escalate` | Telegram: `escalate_to_admin: true`; web: points to the Telegram bot | no |
 | `di_luar_konteks` | `out_of_scope` | Polite decline | no |
 
-**Event guard.** `tanya_event` is the intent the model most often loses
-narrowly to `info_javara` on questions that mention Javara. When `info_javara`
-wins by less than 0.25 over `tanya_event` and the message has an event or time
-word (`kapan`, `jadwal`, `acara`, `event`, `workshop`, `kelas`, `tanggal`,
-`jam`, ...), `/chat` routes it as `tanya_event` with the `tanya_event` score
-as `confidence` (`apply_event_guard()`). `/predict-intent` returns the raw
-model output without the guard.
+**Event guard** (`apply_event_guard()`). Event questions often lose narrowly
+to `info_javara` (when they mention Javara) or `di_luar_konteks`. When one of
+those two wins by less than 0.25 over `tanya_event` and the preprocessed
+message has an event or time word (`kapan`, `jadwal`, `acara`, `event`,
+`workshop`, `kelas`, `tanggal`, `jam`, ...; slang such as `jdwl` or `kpn`
+counts after normalization), `/chat` routes it as `tanya_event`. `confidence`
+is then the `tanya_event` score, while `is_confident` follows the model's top
+score: a redirected question is answered from `event_context` even when its
+`tanya_event` score is below 0.30, but still goes to clarification when the
+model's top score is. `/predict-intent` returns the raw model output without
+the guard.
 
 Only `info_javara` uses an LLM, so the other routes keep working when every
 provider is down. `info_javara` answer chain (`rag.answer_question()`), within

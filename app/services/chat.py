@@ -1,7 +1,7 @@
 """Reply routing for POST /chat.
 
 Routing follows the API contract:
-- confidence below threshold -> clarification (no LLM)
+- not confident (top model score below its threshold) -> clarification (no LLM)
 - tanya_event -> answer from event_context (rule-based, no LLM)
 - cara_daftar -> template + registration link
 - info_javara -> RAG: SLM -> Gemini -> template (app/services/rag.py)
@@ -19,6 +19,7 @@ from dataclasses import dataclass
 
 from app.core.config import Settings
 from app.core.dates import format_wib
+from app.nlp import preprocess_text
 from app.schemas.chat import (
     Channel,
     ChatRoute,
@@ -26,7 +27,7 @@ from app.schemas.chat import (
     EventContextItem,
     UpcomingEventItem,
 )
-from app.schemas.intent import Intent
+from app.schemas.intent import Intent, PredictIntentResponse
 from app.services import rag
 
 _CLARIFY_REPLY = (
@@ -57,38 +58,66 @@ _REDIRECT_TO_TELEGRAM_REPLY = (
 )
 
 
+# Matched against preprocess_text() output, so slang such as "jdwl", "kpn",
+# or "wiken" is already normalized to "jadwal", "kapan", "akhir pekan".
 _EVENT_SIGNAL = re.compile(
-    r"\b(jadwal|kapan|acara|event|workshop|kelas|weekend|akhir pekan|collab|tanggal|jam|mulai)\b",
-    re.IGNORECASE,
+    r"\b(jadwal|kapan|acara|event|workshop|kelas|weekend|akhir pekan|collab|tanggal|jam|mulai)\b"
 )
 _EVENT_GUARD_MARGIN = 0.25
+# Intents that most often win narrowly over tanya_event on event questions.
+_EVENT_GUARD_FROM = (Intent.INFO_JAVARA, Intent.DI_LUAR_KONTEKS)
 
 
-def apply_event_guard(
-    message: str, intent: Intent, scores: dict[str, float]
-) -> tuple[Intent, float]:
-    """Route near-tie info_javara predictions with event signals to tanya_event.
+@dataclass(frozen=True)
+class GuardedIntent:
+    intent: Intent
+    confidence: float
+    is_confident: bool
+    guarded: bool = False
 
-    tanya_event is the weakest intent and most often loses narrowly to
-    info_javara on questions that mention Javara. When info_javara wins by
-    less than the margin over tanya_event and the text carries an event or
-    time signal, treat the message as tanya_event. Returns the (possibly
-    flipped) intent and its score.
 
-    `scores` is keyed by intent value (plain strings), as the classifier
-    returns it.
+def apply_event_guard(message: str, prediction: PredictIntentResponse) -> GuardedIntent:
+    """Route near-tie event questions to tanya_event.
+
+    tanya_event is the weakest intent: event questions often lose narrowly to
+    info_javara (when they mention Javara) or di_luar_konteks. When one of
+    those wins by less than the margin over tanya_event and the preprocessed
+    text has an event or time word, the message is treated as tanya_event.
+
+    A redirected message reports the tanya_event score as `confidence`, but
+    `is_confident` still follows the model's top score: the model was sure
+    enough that the message is one of the two, and the guard picks between
+    them. If the top score is below the threshold, the message still goes to
+    clarification.
     """
-    if intent is not Intent.INFO_JAVARA:
-        return intent, scores[intent.value]
-    ranked = sorted(scores.items(), key=lambda kv: -kv[1])
+    unchanged = GuardedIntent(
+        intent=prediction.intent,
+        confidence=prediction.confidence,
+        is_confident=prediction.is_confident,
+    )
+    if prediction.intent not in _EVENT_GUARD_FROM:
+        return unchanged
+    event_score = prediction.scores.get(Intent.TANYA_EVENT.value, 0.0)
+    runner_up = max(
+        (
+            score
+            for label, score in prediction.scores.items()
+            if label != prediction.intent.value
+        ),
+        default=0.0,
+    )
     if (
-        len(ranked) > 1
-        and ranked[1][0] == Intent.TANYA_EVENT.value
-        and ranked[0][1] - ranked[1][1] < _EVENT_GUARD_MARGIN
-        and _EVENT_SIGNAL.search(message)
+        event_score == runner_up
+        and prediction.confidence - event_score < _EVENT_GUARD_MARGIN
+        and _EVENT_SIGNAL.search(preprocess_text(message))
     ):
-        return Intent.TANYA_EVENT, ranked[1][1]
-    return intent, scores[intent.value]
+        return GuardedIntent(
+            intent=Intent.TANYA_EVENT,
+            confidence=event_score,
+            is_confident=prediction.is_confident,
+            guarded=True,
+        )
+    return unchanged
 
 
 @dataclass
@@ -161,16 +190,15 @@ async def build_reply(
     *,
     message: str,
     intent: Intent,
-    confidence: float,
+    is_confident: bool,
     channel: Channel,
     event_context: EventContext,
     rag_index: rag.RagIndex | None,
     settings: Settings,
     deadline: float,
-    threshold: float,
 ) -> ChatRouting:
     """deadline: seconds left for the reply; only the RAG route needs it."""
-    if confidence < threshold:
+    if not is_confident:
         return ChatRouting(
             reply=_CLARIFY_REPLY, route=ChatRoute.CLARIFICATION, model_used="template"
         )

@@ -26,9 +26,11 @@ router = APIRouter(tags=["chat"])
         "on web the reply points to the Telegram bot\n"
         "- `di_luar_konteks` -> polite decline (`out_of_scope`)\n"
         "- confidence below the model threshold -> `clarification`\n\n"
-        "When `info_javara` wins by less than 0.25 over `tanya_event` and the "
-        "message mentions an event or time (e.g. `kapan`, `jadwal`, `workshop`), "
-        "the message is routed as `tanya_event`.\n\n"
+        "Event guard: when `info_javara` or `di_luar_konteks` wins by less than "
+        "0.25 over `tanya_event` and the message mentions an event or time "
+        "(e.g. `kapan`, `jadwal`, `workshop`, also as slang), the message is "
+        "routed as `tanya_event`. `confidence` is then the `tanya_event` score "
+        "and `is_confident` follows the model's top score.\n\n"
         "Returns `503 MODEL_NOT_READY` when the intent model is not loaded. "
         "The response carries the log metadata the back-end stores."
     ),
@@ -56,25 +58,30 @@ async def chat(payload: ChatRequest, request: Request) -> ChatResponse:
             "INTERNAL_SERVER_ERROR",
             "Internal server error",
         )
-    intent, confidence = apply_event_guard(
-        payload.message, result.intent, result.scores
-    )
+    guarded = apply_event_guard(payload.message, result)
+    if guarded.guarded:
+        logger.info(
+            "Chat event guard redirected intent",
+            extra={
+                "model_intent": result.intent.value,
+                "routed_intent": guarded.intent.value,
+            },
+        )
     routing = await build_reply(
         message=payload.message,
-        intent=intent,
-        confidence=confidence,
+        intent=guarded.intent,
+        is_confident=guarded.is_confident,
         channel=payload.channel,
         event_context=payload.event_context,
         rag_index=getattr(request.app.state, "rag_index", None),
         settings=settings,
         deadline=settings.chat_deadline_seconds - (time.monotonic() - started),
-        threshold=result.threshold,
     )
     return ChatResponse(
         reply=routing.reply,
-        intent=intent,
-        confidence=confidence,
-        is_confident=confidence >= classifier.threshold,
+        intent=guarded.intent,
+        confidence=guarded.confidence,
+        is_confident=guarded.is_confident,
         route=routing.route,
         model_used=routing.model_used,
         fallback_used=routing.fallback_used,

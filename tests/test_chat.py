@@ -336,6 +336,22 @@ def test_chat_returns_503_when_model_not_ready(client):
     assert response.json()["error"]["code"] == "MODEL_NOT_READY"
 
 
+def test_chat_returns_500_without_leaking_inference_error(client):
+    class BrokenClassifier(FakeIntentClassifier):
+        def predict(self, text: str) -> PredictIntentResponse:
+            raise RuntimeError("SECRET_INTERNAL_TRACEBACK_TOKEN")
+
+    client.app.state.intent_classifier = BrokenClassifier()
+
+    response = _chat(client, "Kapan eventnya?")
+
+    assert response.status_code == status.HTTP_500_INTERNAL_SERVER_ERROR
+    body = response.json()
+    assert body["success"] is False
+    assert body["error"]["code"] == "INTERNAL_SERVER_ERROR"
+    assert "SECRET_INTERNAL_TRACEBACK_TOKEN" not in response.text
+
+
 # Keyed by intent value, the shape PredictIntentResponse.scores has.
 NEAR_TIE_SCORES = {
     "info_javara": 0.42,
@@ -346,64 +362,130 @@ NEAR_TIE_SCORES = {
 }
 
 
-class NearTieIntentClassifier(FakeIntentClassifier):
-    """info_javara wins narrowly over tanya_event, whatever the text."""
+def _prediction(scores: dict[str, float], threshold: float = 0.30):
+    top = max(scores, key=scores.__getitem__)
+    return PredictIntentResponse(
+        intent=Intent(top),
+        confidence=scores[top],
+        is_confident=scores[top] >= threshold,
+        threshold=threshold,
+        model_used="tfidf-logreg-v1",
+        scores=dict(scores),
+    )
+
+
+class ScoredIntentClassifier(FakeIntentClassifier):
+    """Returns fixed scores, whatever the text."""
+
+    def __init__(self, scores: dict[str, float]):
+        self._scores = scores
 
     def predict(self, text: str) -> PredictIntentResponse:
-        return PredictIntentResponse(
-            intent=Intent.INFO_JAVARA,
-            confidence=NEAR_TIE_SCORES["info_javara"],
-            is_confident=True,
-            threshold=self.threshold,
-            model_used=self.model_version,
-            scores=dict(NEAR_TIE_SCORES),
-        )
+        return _prediction(self._scores, self.threshold)
 
 
-def test_event_guard_flips_near_tie_with_event_signal():
+def test_event_guard_redirects_info_javara_near_tie_with_event_word():
     from app.services.chat import apply_event_guard
 
-    intent, confidence = apply_event_guard(
-        "Kapan workshop Javara diadakan?", Intent.INFO_JAVARA, NEAR_TIE_SCORES
+    guarded = apply_event_guard(
+        "Kapan workshop Javara diadakan?", _prediction(NEAR_TIE_SCORES)
     )
-    assert intent is Intent.TANYA_EVENT
-    assert confidence == 0.30
+    assert guarded.intent is Intent.TANYA_EVENT
+    assert guarded.confidence == 0.30
+    assert guarded.is_confident is True
+    assert guarded.guarded is True
 
 
-def test_event_guard_keeps_info_javara_without_event_signal():
+def test_event_guard_redirects_di_luar_konteks_near_tie_with_event_word():
     from app.services.chat import apply_event_guard
 
-    intent, confidence = apply_event_guard(
-        "Javara itu toko apa?", Intent.INFO_JAVARA, NEAR_TIE_SCORES
-    )
-    assert intent is Intent.INFO_JAVARA
-    assert confidence == 0.42
+    scores = {
+        "di_luar_konteks": 0.31,
+        "tanya_event": 0.25,
+        "info_javara": 0.20,
+        "cara_daftar": 0.13,
+        "hubungi_admin": 0.11,
+    }
+    guarded = apply_event_guard("Ada event apa aja minggu ini?", _prediction(scores))
+    assert guarded.intent is Intent.TANYA_EVENT
+    assert guarded.confidence == 0.25
+    assert guarded.is_confident is True
 
 
-def test_event_guard_keeps_info_javara_when_margin_is_wide():
+def test_event_guard_detects_slang_event_words():
+    from app.services.chat import apply_event_guard
+
+    # "jdwl" and "kpn" only match after preprocessing ("jadwal", "kapan").
+    guarded = apply_event_guard("jdwl wrkshp javara kpn?", _prediction(NEAR_TIE_SCORES))
+    assert guarded.intent is Intent.TANYA_EVENT
+
+
+def test_event_guard_keeps_intent_without_event_word():
+    from app.services.chat import apply_event_guard
+
+    guarded = apply_event_guard("Javara itu toko apa?", _prediction(NEAR_TIE_SCORES))
+    assert guarded.intent is Intent.INFO_JAVARA
+    assert guarded.confidence == 0.42
+    assert guarded.guarded is False
+
+
+def test_event_guard_keeps_intent_when_margin_is_wide():
     from app.services.chat import apply_event_guard
 
     scores = {**NEAR_TIE_SCORES, "info_javara": 0.60, "tanya_event": 0.12}
-    intent, confidence = apply_event_guard(
-        "Kapan workshop Javara diadakan?", Intent.INFO_JAVARA, scores
-    )
-    assert intent is Intent.INFO_JAVARA
-    assert confidence == 0.60
+    guarded = apply_event_guard("Kapan workshop Javara diadakan?", _prediction(scores))
+    assert guarded.intent is Intent.INFO_JAVARA
 
 
-def test_event_guard_works_on_real_classifier_output(client):
-    # Scores straight from PredictIntentResponse, not hand-built dicts.
+def test_event_guard_needs_tanya_event_as_runner_up():
     from app.services.chat import apply_event_guard
 
-    result = NearTieIntentClassifier().predict("Kapan workshop Javara diadakan?")
-    intent, _ = apply_event_guard(
-        "Kapan workshop Javara diadakan?", result.intent, result.scores
+    scores = {**NEAR_TIE_SCORES, "tanya_event": 0.09, "cara_daftar": 0.30}
+    guarded = apply_event_guard("Kapan workshop Javara diadakan?", _prediction(scores))
+    assert guarded.intent is Intent.INFO_JAVARA
+
+
+def test_event_guard_ignores_other_intents():
+    from app.services.chat import apply_event_guard
+
+    scores = {
+        "cara_daftar": 0.40,
+        "tanya_event": 0.35,
+        "info_javara": 0.10,
+        "hubungi_admin": 0.08,
+        "di_luar_konteks": 0.07,
+    }
+    guarded = apply_event_guard(
+        "Kapan pendaftaran workshop dibuka?", _prediction(scores)
     )
-    assert intent is Intent.TANYA_EVENT
+    assert guarded.intent is Intent.CARA_DAFTAR
 
 
-def test_chat_routes_near_tie_event_question_to_event_context(client):
-    client.app.state.intent_classifier = NearTieIntentClassifier()
+def test_event_guard_keeps_low_top_score_unconfident():
+    from app.services.chat import apply_event_guard
+
+    scores = {
+        "di_luar_konteks": 0.24,
+        "tanya_event": 0.23,
+        "info_javara": 0.20,
+        "cara_daftar": 0.17,
+        "hubungi_admin": 0.16,
+    }
+    guarded = apply_event_guard("acara wiken ini apa?", _prediction(scores))
+    assert guarded.intent is Intent.TANYA_EVENT
+    assert guarded.is_confident is False
+
+
+def test_chat_answers_redirected_event_question_from_event_context(client):
+    # tanya_event scores 0.25 (below 0.30); routing follows the top score.
+    client.app.state.intent_classifier = ScoredIntentClassifier(
+        {
+            **NEAR_TIE_SCORES,
+            "info_javara": 0.47,
+            "tanya_event": 0.25,
+            "cara_daftar": 0.05,
+        }
+    )
 
     response = _chat(
         client,
@@ -415,15 +497,34 @@ def test_chat_routes_near_tie_event_question_to_event_context(client):
     body = response.json()
     assert body["intent"] == "tanya_event"
     assert body["route"] == "event_context"
-    assert body["confidence"] == 0.30
+    assert body["confidence"] == 0.25
+    assert body["is_confident"] is True
     assert "Workshop Fermentasi Pangan Nusantara" in body["reply"]
 
 
-def test_chat_keeps_info_javara_near_tie_without_event_signal(client):
-    client.app.state.intent_classifier = NearTieIntentClassifier()
+def test_chat_keeps_info_javara_near_tie_without_event_word(client):
+    client.app.state.intent_classifier = ScoredIntentClassifier(NEAR_TIE_SCORES)
 
     response = _chat(client, "Javara itu toko apa?")
 
     body = response.json()
     assert body["intent"] == "info_javara"
     assert body["route"] == "rag"
+
+
+def test_chat_redirected_but_unsure_asks_for_clarification(client):
+    client.app.state.intent_classifier = ScoredIntentClassifier(
+        {
+            "di_luar_konteks": 0.24,
+            "tanya_event": 0.23,
+            "info_javara": 0.20,
+            "cara_daftar": 0.17,
+            "hubungi_admin": 0.16,
+        }
+    )
+
+    response = _chat(client, "acara wiken ini apa?")
+
+    body = response.json()
+    assert body["route"] == "clarification"
+    assert body["is_confident"] is False

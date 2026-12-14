@@ -155,20 +155,29 @@ class ChatResponse(BaseModel):
             "times in WIB."
         ),
     )
-    intent: Intent = Field(..., description="Intent with the highest score.")
+    intent: Intent = Field(
+        ...,
+        description=(
+            "Intent used for routing: the top model intent, or `tanya_event` "
+            "when the event guard redirected the message."
+        ),
+    )
     confidence: float = Field(
-        ..., ge=0.0, le=1.0, description="Score of the predicted intent (0-1)."
+        ..., ge=0.0, le=1.0, description="Model score of `intent` (0-1)."
     )
     is_confident: bool = Field(
         ...,
-        description="False when confidence is below the threshold (clarification).",
+        description=(
+            "False when the model's top score is below its threshold "
+            "(clarification). Follows the top score even when the event guard "
+            "redirected the message, so it can be true with `confidence` below "
+            "the threshold."
+        ),
     )
     route: ChatRoute = Field(..., description="How the reply was produced.")
     model_used: str = Field(
         ...,
-        description=(
-            "'rule-based', 'template', the SLM or Gemini model name, or 'mock'."
-        ),
+        description=("'rule-based', 'template', or the SLM or Gemini model name."),
     )
     fallback_used: bool = Field(
         ...,
