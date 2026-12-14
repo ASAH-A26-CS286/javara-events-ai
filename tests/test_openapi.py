@@ -57,11 +57,21 @@ def test_protected_endpoints_document_error_envelope(openapi, path):
         assert schema == {"$ref": "#/components/schemas/ErrorResponse"}, status_code
 
 
-def test_predict_intent_documents_model_not_ready(openapi):
-    response = openapi["paths"]["/predict-intent"]["post"]["responses"]["503"]
+@pytest.mark.parametrize(
+    ("path", "message"),
+    [
+        ("/predict-intent", "Intent classification model is not loaded"),
+        ("/predict-sentiment", "Sentiment classification model is not loaded"),
+        ("/predict-sentiment/batch", "Sentiment classification model is not loaded"),
+    ],
+)
+def test_model_endpoints_document_model_not_ready(openapi, path, message):
+    response = openapi["paths"][path]["post"]["responses"]["503"]
     content = response["content"]["application/json"]
     assert content["schema"] == {"$ref": "#/components/schemas/ErrorResponse"}
     assert content["example"]["error"]["code"] == "MODEL_NOT_READY"
+    # The documented message is the one the endpoint really returns.
+    assert content["example"]["error"]["message"] == message
 
 
 def test_fastapi_default_validation_schema_is_not_documented(openapi):

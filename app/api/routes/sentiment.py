@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 
 from app.core.errors import error_response
 from app.ml.sentiment_classifier import SentimentClassifierService
+from app.schemas.common import error_responses
 from app.schemas.sentiment import (
     PredictSentimentRequest,
     PredictSentimentResponse,
@@ -17,6 +18,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(tags=["sentiment"])
 
 _NOT_READY_MESSAGE = "Sentiment classification model is not loaded"
+_NOT_READY_RESPONSES = error_responses(503, message_503=_NOT_READY_MESSAGE)
 
 
 def _loaded_classifier(request: Request) -> SentimentClassifierService | None:
@@ -52,6 +54,7 @@ def _inference_failed(message: str) -> JSONResponse:
         "`503 MODEL_NOT_READY` when the sentiment model failed to load at startup."
     ),
     response_model=PredictSentimentResponse,
+    responses=_NOT_READY_RESPONSES,
 )
 def predict_sentiment(
     payload: PredictSentimentRequest, request: Request
@@ -76,6 +79,7 @@ def predict_sentiment(
         "`503 MODEL_NOT_READY` when the sentiment model failed to load at startup."
     ),
     response_model=SentimentBatchResponse,
+    responses=_NOT_READY_RESPONSES,
 )
 def predict_sentiment_batch(
     payload: SentimentBatchRequest, request: Request

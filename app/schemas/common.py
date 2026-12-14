@@ -103,17 +103,20 @@ _ERROR_EXAMPLES: dict[int, tuple[str, str, str, list[dict[str, str]]]] = {
 }
 
 
-def error_responses(*statuses: int, **descriptions: str) -> dict[int | str, Any]:
+def error_responses(*statuses: int, **overrides: str) -> dict[int | str, Any]:
     """OpenAPI `responses` entries for the given error statuses.
 
-    A description can be overridden per status, e.g. `status_500="..."`.
+    Per status, the description can be overridden with `status_<code>="..."`
+    and the example `error.message` with `message_<code>="..."`, e.g.
+    `message_503="Sentiment classification model is not loaded"`.
     """
     responses: dict[int | str, Any] = {}
     for status_code in statuses:
         description, code, message, details = _ERROR_EXAMPLES[status_code]
+        message = overrides.get(f"message_{status_code}", message)
         responses[status_code] = {
             "model": ErrorResponse,
-            "description": descriptions.get(f"status_{status_code}", description),
+            "description": overrides.get(f"status_{status_code}", description),
             "content": {
                 "application/json": {
                     "example": {
