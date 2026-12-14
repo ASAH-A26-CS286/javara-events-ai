@@ -1,12 +1,22 @@
-"""Pytest suite verifying WBS 9.2.1 sentiment artifacts and FastAPI contract."""
+"""Sentiment model bundle, loader checks, and FastAPI contract."""
 
 from __future__ import annotations
 
-from app.api.routes import sentiment as sentiment_routes
+import hashlib
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.config import get_settings
+from app.main import create_app
 from app.ml.sentiment_classifier import (
     DEFAULT_SENTIMENT_MODEL_DIR,
     SentimentModelLoadError,
     load_sentiment_classifier,
+    resolve_sentiment_model_dir,
 )
 from app.schemas.sentiment import Sentiment
 
@@ -54,11 +64,39 @@ def test_predict_sentiment_batch_preserves_order(client) -> None:
         assert 0.0 <= row["confidence"] <= 1.0
 
 
-def test_predict_sentiment_model_not_ready(client, monkeypatch) -> None:
-    def _raise() -> None:
-        raise SentimentModelLoadError("artifact missing")
+def test_predict_sentiment_model_not_ready(monkeypatch) -> None:
+    monkeypatch.setenv("SENTIMENT_MODEL_DIR", "/nonexistent/sentiment-model")
+    get_settings.cache_clear()
+    try:
+        with TestClient(create_app()) as local_client:
+            single = local_client.post(
+                "/predict-sentiment", json={"text": "Acaranya seru."}, headers=HEADERS
+            )
+            batch = local_client.post(
+                "/predict-sentiment/batch",
+                json={"items": [{"id": "fb-001", "text": "Acaranya seru."}]},
+                headers=HEADERS,
+            )
+    finally:
+        get_settings.cache_clear()
 
-    monkeypatch.setattr(sentiment_routes, "get_sentiment_classifier", _raise)
+    for resp in (single, batch):
+        assert resp.status_code == 503
+        body = resp.json()
+        assert body["error"]["code"] == "MODEL_NOT_READY"
+        assert body["error"]["message"] == (
+            "Sentiment classification model is not loaded"
+        )
+
+
+def test_predict_sentiment_returns_500_without_leaking_error(client, monkeypatch):
+    classifier = client.app.state.sentiment_classifier
+
+    def _boom(*_args):
+        raise RuntimeError("SECRET_INTERNAL_TRACEBACK_TOKEN")
+
+    monkeypatch.setattr(classifier, "predict", _boom)
+    monkeypatch.setattr(classifier, "predict_batch", _boom)
 
     single = client.post(
         "/predict-sentiment", json={"text": "Acaranya seru."}, headers=HEADERS
@@ -70,5 +108,58 @@ def test_predict_sentiment_model_not_ready(client, monkeypatch) -> None:
     )
 
     for resp in (single, batch):
-        assert resp.status_code == 503
-        assert resp.json()["error"]["code"] == "MODEL_NOT_READY"
+        assert resp.status_code == 500
+        assert resp.json()["error"]["code"] == "INTERNAL_SERVER_ERROR"
+        assert "SECRET_INTERNAL_TRACEBACK_TOKEN" not in resp.text
+
+
+def _copy_bundle(tmp_path: Path) -> Path:
+    bundle = tmp_path / "bundle"
+    shutil.copytree(resolve_sentiment_model_dir(DEFAULT_SENTIMENT_MODEL_DIR), bundle)
+    return bundle
+
+
+def _rewrite_checksums(bundle: Path) -> None:
+    lines = [
+        f"{hashlib.sha256((bundle / name).read_bytes()).hexdigest()}  {name}"
+        for name in ("model.joblib", "labels.json", "metadata.json")
+    ]
+    (bundle / "checksum.sha256").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    ("filename", "content"),
+    [
+        ("metadata.json", '{"model_name": '),
+        ("metadata.json", "[]"),
+        ("labels.json", '"negative"'),
+        ("model.joblib", "not a pickle"),
+    ],
+)
+def test_corrupt_bundle_raises_load_error(tmp_path, filename, content) -> None:
+    # Checksums are rewritten, so only the content checks can catch these.
+    bundle = _copy_bundle(tmp_path)
+    (bundle / filename).write_text(content, encoding="utf-8")
+    _rewrite_checksums(bundle)
+
+    with pytest.raises(SentimentModelLoadError):
+        load_sentiment_classifier(bundle)
+
+
+def test_invalid_threshold_raises_load_error(tmp_path) -> None:
+    bundle = _copy_bundle(tmp_path)
+    meta = json.loads((bundle / "metadata.json").read_text(encoding="utf-8"))
+    meta["threshold"] = "high"
+    (bundle / "metadata.json").write_text(json.dumps(meta), encoding="utf-8")
+    _rewrite_checksums(bundle)
+
+    with pytest.raises(SentimentModelLoadError):
+        load_sentiment_classifier(bundle)
+
+
+def test_checksum_mismatch_raises_load_error(tmp_path) -> None:
+    bundle = _copy_bundle(tmp_path)
+    (bundle / "labels.json").write_text('["positive", "negative"]', encoding="utf-8")
+
+    with pytest.raises(SentimentModelLoadError):
+        load_sentiment_classifier(bundle)

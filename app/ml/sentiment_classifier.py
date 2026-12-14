@@ -1,10 +1,9 @@
-"""Production sentiment classification model loader and inference service (WBS 9.2.1)."""
+"""Production sentiment classification model loader and inference service."""
 
 from __future__ import annotations
 
 import hashlib
 import json
-from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -176,16 +175,27 @@ def load_sentiment_classifier(
             f"Missing required sentiment artifact file(s) in {resolved_dir}: {missing}"
         )
 
-    _verify_checksums(resolved_dir)
+    try:
+        _verify_checksums(resolved_dir)
+        metadata = json.loads(
+            (resolved_dir / "metadata.json").read_text(encoding="utf-8")
+        )
+        labels = json.loads((resolved_dir / "labels.json").read_text(encoding="utf-8"))
+    except SentimentModelLoadError:
+        raise
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise SentimentModelLoadError(
+            f"Unreadable sentiment artifact metadata/labels/checksum: {exc}"
+        ) from exc
 
-    metadata: dict[str, Any] = json.loads(
-        (resolved_dir / "metadata.json").read_text(encoding="utf-8")
-    )
-    labels: list[str] = json.loads(
-        (resolved_dir / "labels.json").read_text(encoding="utf-8")
-    )
+    if not isinstance(metadata, dict):
+        raise SentimentModelLoadError("metadata.json root must be a JSON object")
+    if not isinstance(labels, list) or not all(isinstance(x, str) for x in labels):
+        raise SentimentModelLoadError("labels.json must be a list of strings")
 
-    missing_fields = [f for f in REQUIRED_METADATA_FIELDS if f not in metadata]
+    missing_fields = [
+        f for f in REQUIRED_METADATA_FIELDS if f not in metadata or metadata[f] is None
+    ]
     if missing_fields:
         raise SentimentModelLoadError(
             f"metadata.json missing required fields: {missing_fields}"
@@ -206,34 +216,40 @@ def load_sentiment_classifier(
         )
 
     if (
-        labels != list(metadata["label_order"])
+        not isinstance(metadata["label_order"], list)
+        or labels != metadata["label_order"]
         or set(labels) != EXPECTED_SENTIMENT_VALUES
     ):
         raise SentimentModelLoadError(
             f"Label contract mismatch: labels.json={labels}, metadata={metadata['label_order']}"
         )
 
-    model = joblib.load(resolved_dir / "model.joblib")
+    try:
+        model = joblib.load(resolved_dir / "model.joblib")
+    except Exception as exc:
+        raise SentimentModelLoadError(
+            f"Failed to deserialize sentiment model.joblib: {exc}"
+        ) from exc
     if not hasattr(model, "predict_proba"):
         raise SentimentModelLoadError(
             "Loaded sentiment model must expose predict_proba"
         )
 
-    model_classes = [str(c) for c in model.classes_]
+    model_classes = [str(c) for c in getattr(model, "classes_", [])]
     if model_classes != labels:
         raise SentimentModelLoadError(
             f"model.classes_ {model_classes} does not match labels.json {labels}"
         )
 
-    service = SentimentClassifierService(
-        model=model, metadata=metadata, label_order=labels
-    )
-    # Startup smoke test
-    _ = service.predict("Acara workshop Javara ini sangat bermanfaat dan rapi.")
+    try:
+        service = SentimentClassifierService(
+            model=model, metadata=metadata, label_order=labels
+        )
+    except (TypeError, ValueError) as exc:
+        raise SentimentModelLoadError(f"Invalid sentiment metadata: {exc}") from exc
+    # Smoke test inference once during startup to confirm end-to-end readiness.
+    try:
+        service.predict("Acara workshop Javara ini sangat bermanfaat dan rapi.")
+    except SentimentInferenceError as exc:
+        raise SentimentModelLoadError(f"Startup smoke inference failed: {exc}") from exc
     return service
-
-
-@lru_cache(maxsize=1)
-def get_sentiment_classifier() -> SentimentClassifierService:
-    """Return cached singleton sentiment classifier service."""
-    return load_sentiment_classifier()

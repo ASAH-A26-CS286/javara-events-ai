@@ -13,12 +13,12 @@ def test_health_matches_contract_shape(client):
     assert body["timestamp"].endswith("Z")
 
 
-def test_health_reports_intent_loaded_by_default(client):
+def test_health_reports_models_loaded_by_default(client):
     body = client.get("/health").json()
 
     assert body["models_loaded"] == {
         "intent": True,
-        "sentiment": False,
+        "sentiment": True,
         "rag_index": False,
     }
 
@@ -31,7 +31,7 @@ def test_health_reports_intent_false_when_model_dir_missing(monkeypatch):
             body = test_client.get("/health").json()
         assert body["models_loaded"] == {
             "intent": False,
-            "sentiment": False,
+            "sentiment": True,
             "rag_index": False,
         }
     finally:
@@ -61,3 +61,45 @@ def test_unexpected_intent_load_error_keeps_service_up(monkeypatch):
     assert body["models_loaded"]["intent"] is False
     assert intent_resp.status_code == 503
     assert intent_resp.json()["error"]["code"] == "MODEL_NOT_READY"
+
+
+def test_health_reports_sentiment_false_when_model_dir_missing(monkeypatch):
+    monkeypatch.setenv("SENTIMENT_MODEL_DIR", "/nonexistent/sentiment-model")
+    get_settings.cache_clear()
+    try:
+        with TestClient(create_app()) as test_client:
+            body = test_client.get("/health").json()
+    finally:
+        get_settings.cache_clear()
+
+    assert body["models_loaded"] == {
+        "intent": True,
+        "sentiment": False,
+        "rag_index": False,
+    }
+
+
+def test_unexpected_sentiment_load_error_keeps_service_up(monkeypatch):
+    import app.main as main_module
+
+    def _broken_loader(_model_dir):
+        raise TypeError("unexpected")
+
+    monkeypatch.setattr(main_module, "load_sentiment_classifier", _broken_loader)
+    get_settings.cache_clear()
+    try:
+        with TestClient(create_app()) as test_client:
+            body = test_client.get("/health").json()
+            resp = test_client.post(
+                "/predict-sentiment",
+                json={"text": "Acaranya seru."},
+                headers={"X-API-Key": "test-internal-key"},
+            )
+    finally:
+        get_settings.cache_clear()
+
+    assert body["status"] == "ok"
+    assert body["models_loaded"]["sentiment"] is False
+    assert body["models_loaded"]["intent"] is True
+    assert resp.status_code == 503
+    assert resp.json()["error"]["code"] == "MODEL_NOT_READY"
