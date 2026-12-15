@@ -56,8 +56,11 @@ Then run:
 uv run uvicorn app.main:app --reload
 ```
 
-API docs (Swagger) at http://127.0.0.1:8000/docs. In production both `/docs`
-and `/openapi.json` are turned off.
+API docs (Swagger) at http://127.0.0.1:8000/docs. `/docs` and `/openapi.json`
+are turned off only when `ENVIRONMENT=production`. The deployed service runs
+with `ENVIRONMENT=staging`, so its docs are online at
+https://javara-events-ai-ks6ykc5vqa-et.a.run.app/docs. The page shows the
+schema only: every endpoint except `/health` still needs `X-API-Key`.
 
 ## Endpoints
 
@@ -539,3 +542,41 @@ are. The SLM has its own script, `slm/deploy.sh`.
 | [pre-commit](https://github.com/pre-commit/pre-commit) | MIT | Git hooks |
 | [detect-secrets](https://github.com/Yelp/detect-secrets) | Apache-2.0 | Secret scan in pre-commit |
 | [uv](https://github.com/astral-sh/uv) | MIT / Apache-2.0 | Dependency management and Docker build |
+
+## Keterbatasan
+
+- **Data sintetis.** Dataset intent (600 ujaran) dan sentimen (400 ulasan)
+  dibuat oleh tim Data Science, bukan pesan atau feedback peserta nyata. Skor
+  di [Intent and sentiment models](#intent-and-sentiment-models) mengukur model
+  pada data uji sintetis, jadi skor dan threshold intent (0,30) perlu dicek
+  ulang setelah ada data nyata.
+- **Pertanyaan di luar cakupan.** Dari 14 pertanyaan uji, 7 ditolak, 2 diminta
+  mengulang, dan 5 mendapat balasan dari alur lain (mis. langkah pendaftaran
+  event untuk "cara daftar CPNS"). Tidak ada jawaban yang dikarang, karena
+  hanya `info_javara` yang memanggil LLM. Perbaikannya butuh contoh
+  `di_luar_konteks` baru di dataset `javara-events-data`; lihat
+  [Out-of-scope questions](#out-of-scope-questions).
+- **Model intent.** Kelas terlemah adalah `tanya_event` (F1 0,712): 7 dari 9
+  kesalahannya terbaca sebagai `info_javara`. *Event guard* mengurangi
+  masalah ini, tetapi tidak menghilangkannya.
+- **Model sentimen.** Hanya dua kelas (`positive`/`negative`), tanpa
+  `neutral`. Akurasi paling rendah ada pada feedback implisit dan typo/slang
+  (0,60) serta komentar tentang pendaftaran atau kehadiran (0,50).
+- **Chatbot.** Setiap pesan dijawab tanpa riwayat percakapan (*single-turn*).
+  Jawaban `info_javara` hanya bersumber dari knowledge base: pertanyaan yang
+  tidak tercakup dijawab "belum punya informasi" dan diarahkan ke admin.
+- **Latensi SLM.** Service SLM berjalan di CPU dengan `min-instances 0`.
+  Permintaan pertama setelah idle bisa melewati batas 17 detik, lalu dijawab
+  Gemini sebagai cadangan. Panaskan service sebelum demo (lihat
+  [`slm/README.md`](slm/README.md)).
+- **Kuota Gemini.** Caption, background poster, embedding RAG, dan cadangan
+  jawaban RAG bergantung pada Gemini, yang kuota hariannya terbatas. Saat
+  Gemini gagal, caption memakai template, poster memakai background bawaan,
+  dan pertanyaan `info_javara` dijawab dengan template "layanan sedang sibuk".
+- **Poster tanpa teks event.** Generator gambar baru menghasilkan background.
+  Judul, tanggal, lokasi, dan logo belum ditempel, jadi admin perlu
+  menambahkannya sebelum mengunggah.
+- **Draft AI wajib ditinjau.** Caption dan poster adalah draft. Admin
+  meninjau dan menyuntingnya sebelum dipublikasikan.
+- **Deploy manual.** Belum ada CD: deploy dijalankan dengan `deploy.sh` dari
+  `main` yang CI-nya hijau.
