@@ -21,8 +21,11 @@ from app.core.logging import setup_logging
 from app.core.middleware import add_request_logging
 from app.ml import (
     IntentModelLoadError,
+    SentimentModelLoadError,
     load_intent_classifier,
+    load_sentiment_classifier,
     resolve_intent_model_dir,
+    resolve_sentiment_model_dir,
 )
 from app.providers import slm
 from app.services.rag import load_index as load_rag_index
@@ -65,6 +68,9 @@ async def lifespan(app: FastAPI):
                 "model_name": intent_classifier.model_name,
                 "model_version": intent_classifier.model_version,
                 "threshold": intent_classifier.threshold,
+                # Bundles are trained outside this service; a different
+                # Python than the runtime is not checked, only logged.
+                "trained_python": intent_classifier.metadata.get("python_version"),
             },
         )
     except IntentModelLoadError as exc:
@@ -78,12 +84,32 @@ async def lifespan(app: FastAPI):
         intent_classifier = None
 
     app.state.intent_classifier = intent_classifier
-    # Sentiment still runs on mock classifiers until the sentiment model lands.
+
+    try:
+        sentiment_dir = resolve_sentiment_model_dir(settings.sentiment_model_dir)
+        sentiment_classifier = load_sentiment_classifier(sentiment_dir)
+        logger.info(
+            "Loaded sentiment classifier",
+            extra={
+                "model_name": sentiment_classifier.model_name,
+                "model_version": sentiment_classifier.model_version,
+                "trained_python": sentiment_classifier.metadata.get("python_version"),
+            },
+        )
+    except SentimentModelLoadError as exc:
+        logger.error("Failed to load sentiment classifier on startup: %s", exc)
+        sentiment_classifier = None
+    except Exception:
+        # Same as intent: a malformed bundle must not take the service down.
+        logger.exception("Unexpected error loading sentiment classifier on startup")
+        sentiment_classifier = None
+
+    app.state.sentiment_classifier = sentiment_classifier
     app.state.rag_index = load_rag_index(settings)  # None if missing
     slm.log_configuration()
     app.state.models_loaded = {
         "intent": intent_classifier is not None,
-        "sentiment": False,
+        "sentiment": sentiment_classifier is not None,
         "rag_index": app.state.rag_index is not None,
     }
     yield
