@@ -7,6 +7,35 @@ chat ("Tanya Javara").
 The back-end (`javara-events-api`) calls this service with the internal API
 key. The front-end never calls it directly.
 
+## Problem and users
+
+Javara runs events with restaurants, chefs, and communities to bring visitors
+to its Kemang flagship store. Events are conditional and can take place at the
+store or at a partner's venue, and they are promoted on Instagram.
+
+**Users.** Event participants and prospective visitors, who need event
+information and a way to register. The Javara admin team, who prepare
+promotional material and review participant feedback.
+
+**Before this prototype.** Javara has no system for event registration or
+participant questions: event details reach participants through Instagram
+posts, and anything not stated in a post has to be asked to the team
+directly.
+
+> **Team assumption.** The use case does not describe how participants asked
+> questions before. The chat assistant was proposed by the team in the Project
+> Plan, not requested by Javara. It will be validated during the demo to
+> Javara.
+
+**What the models solve.**
+
+| Model | Problem | Output |
+|---|---|---|
+| Intent classifier (trained by the team) | Participants ask about schedules, registration, or Javara in free text, and each kind of question needs a different source of answer. | Routes each message (web and Telegram) to the right answer, asks the participant to rephrase when it is unsure, and politely declines out-of-scope questions. See [Chat](#chat-chat). |
+| RAG with a self-hosted SLM (Gemini as fallback) | Questions about Javara itself (profile, Javara Culture, the Kemang store, products) need answers grounded in Javara's public information, not invented by a model. | Answers `info_javara` questions only from the knowledge base, says it has no information and points to the admin when nothing relevant is found, and ends with an invitation to the nearest event at Javara Store Kemang. See [RAG](#rag-for-info_javara). |
+| Sentiment classifier (trained by the team) | Free-text feedback is hard to summarize across events. | Labels H+1 feedback as positive or negative so it can be summarized per event. |
+| Gemini caption and image generator | Promotional material for each event is made by hand. | Draft caption and 4:5 / 9:16 images from saved event data. The admin reviews and edits them before posting. |
+
 ## Quickstart
 
 ```bash
@@ -337,18 +366,25 @@ runs the real one.
 
 | Name | Used for | Link |
 |---|---|---|
-| Gemini `gemini-3.5-flash-lite` | Caption generation, RAG answer trial | https://ai.google.dev/gemini-api/docs |
+| Gemini `gemini-3.5-flash-lite` | Caption generation; RAG answer fallback after the SLM | https://ai.google.dev/gemini-api/docs |
 | Gemini `gemini-3.1-flash-image`, `gemini-2.5-flash-image` | Poster backgrounds (main and backup) | https://ai.google.dev/gemini-api/docs/image-generation |
 | Gemini `gemini-embedding-001` | RAG embeddings | https://ai.google.dev/gemini-api/docs/embeddings |
+| Gemma 4 `gemma4:e2b` (Google, [Apache-2.0](https://gemma.ai/resources/apache-2/)) | Main RAG answer generator, self-hosted in `javara-events-slm` | https://ollama.com/library/gemma4 |
+| [Ollama](https://github.com/ollama/ollama) (MIT) | Serving the SLM on Cloud Run (`slm/Dockerfile`) | https://github.com/ollama/ollama |
 
 ### Data and assets
 
 - **Knowledge base (RAG):** supplied by the Data Science team
-  (`javara-events-data`); each document lists its own `source`.
+  ([`javara-events-data/data/knowledge-base/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/knowledge-base)); each
+  document lists its own `source`.
   `tests/fixtures/kb/` is made-up sample data for tests only.
-- **Intent and sentiment datasets:** supplied by the Data Science team
-  (`javara-events-data`). The intent dataset is synthetic (600 Indonesian
-  utterances); see [Intent and sentiment models](#intent-and-sentiment-models).
+- **Intent dataset:** synthetic, 600 Indonesian utterances (450 train / 150
+  test), made by the Data Science team:
+  [`javara-events-data/data/intent/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/intent).
+- **Sentiment dataset:** synthetic participant feedback, 400 rows (320 train /
+  80 test), made by the Data Science team:
+  [`javara-events-data/data/sentiment/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/sentiment).
+  Details of both: [Intent and sentiment models](#intent-and-sentiment-models).
 - **Brand profile** (`app/prompts/brand_profile_v1.yaml`): the Javara x
   Dicoding use-case document, public media articles about Javara, and an
   analysis of public Instagram posts. Each point in the file names its
@@ -368,10 +404,11 @@ runs the real one.
 | [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | HTTP client |
 | [PyYAML](https://github.com/yaml/pyyaml) | MIT | Prompt, few-shot, and brand-profile files |
 | [Pillow](https://github.com/python-pillow/Pillow) | MIT-CMU | Fitting poster backgrounds to the canvas, PNG encoding |
-| [scikit-learn](https://github.com/scikit-learn/scikit-learn) | BSD-3-Clause | Intent model (TF-IDF + Logistic Regression), metrics in tests |
+| [scikit-learn](https://github.com/scikit-learn/scikit-learn) | BSD-3-Clause | Intent and sentiment models (TF-IDF + Logistic Regression), metrics in tests |
 | [joblib](https://github.com/joblib/joblib) | BSD-3-Clause | Loading the exported model bundle |
 | [NumPy](https://github.com/numpy/numpy) | BSD-3-Clause | Probability checks during inference |
 | [pytest](https://github.com/pytest-dev/pytest), [pytest-asyncio](https://github.com/pytest-dev/pytest-asyncio) | MIT, Apache-2.0 | Tests |
 | [Ruff](https://github.com/astral-sh/ruff) | MIT | Lint and format |
 | [pre-commit](https://github.com/pre-commit/pre-commit) | MIT | Git hooks |
+| [detect-secrets](https://github.com/Yelp/detect-secrets) | Apache-2.0 | Secret scan in pre-commit |
 | [uv](https://github.com/astral-sh/uv) | MIT / Apache-2.0 | Dependency management and Docker build |
