@@ -294,14 +294,17 @@ F1-macro; test scores are listed for reference. Reproduce the table with
 
 Selected on 5-fold `StratifiedGroupKFold` cross-validation over the train
 split (grouped by `cluster_id`); the test split was used only after
-selection.
+selection. Every candidate uses the same preprocessing, CV folds, and test
+split. Reproduce the table with
+`uv run python training/train_sentiment.py --compare`.
 
-| Model / configuration | CV F1-macro | Test F1-macro | Test accuracy | Notes |
+| Model / configuration | CV F1-macro (mean ± std) | Test F1-macro | Test accuracy | Notes |
 |---|---|---|---|---|
-| TF-IDF word (1,2) + Logistic Regression (baseline) | 0.679 | 0.688 | 0.688 | |
-| TF-IDF word (1,2) + MultinomialNB (baseline) | 0.689 | 0.723 | 0.725 | |
-| TF-IDF word + char + MultinomialNB (tuned) | 0.710 | 0.670 | 0.675 | |
-| TF-IDF word + char + Logistic Regression (tuned, `tfidf-logreg-sentiment-v1`) | **0.714** | **0.725** | **0.725** | Chosen. `C=0.5` |
+| Most-frequent-class baseline (`DummyClassifier`) | 0.333 ± 0.000 | 0.333 | 0.500 | Floor: always predicts one class |
+| TF-IDF word (1,2) + Logistic Regression (baseline) | 0.679 ± 0.059 | 0.687 | 0.688 | |
+| TF-IDF word (1,2) + MultinomialNB (baseline) | 0.689 ± 0.076 | 0.723 | 0.725 | |
+| TF-IDF word + char + MultinomialNB (tuned) | 0.710 ± 0.072 | 0.670 | 0.675 | `alpha=1.0`, word `min_df=1` |
+| TF-IDF word + char + Logistic Regression (tuned, `tfidf-logreg-sentiment-v1`) | **0.714 ± 0.063** | **0.725** | **0.725** | Chosen. `C=0.5` |
 
 ### Chosen models
 
@@ -319,7 +322,7 @@ selection.
   0.60 kept only 5.6% of out-of-fold predictions (25/450); 0.30 keeps 82.2%
   (370/450) at a confident-prediction accuracy of 0.789.
 - **Sentiment:** TF-IDF word + char + Logistic Regression
-  (`tfidf-logreg-sentiment-v1`). Highest CV F1-macro of the four. On the
+  (`tfidf-logreg-sentiment-v1`). Highest CV F1-macro of the five. On the
   test split the MultinomialNB baseline is nearly level (0.723), but the
   chosen model scores higher in CV and is more even across classes (F1
   `negative` 0.732 / `positive` 0.718, vs. 0.744 / 0.703). Weak spots:

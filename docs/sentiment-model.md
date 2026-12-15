@@ -37,7 +37,7 @@ Model dipilih berdasarkan **F1-macro cross-validation 5-fold `StratifiedGroupKFo
 
 **Alasan pemilihan:** CV F1-macro tertinggi. Di data test, NB baseline hampir setara (0.7234), tapi skor CV-nya lebih rendah. Model terpilih juga lebih seimbang antar kelas: selisih F1 `negative` dan `positive` 0.014, sedangkan NB baseline 0.042. Tuning menaikkan F1-macro Logistic Regression dari 0.6787 ke 0.7143 (CV) dan dari 0.6875 ke 0.7248 (test).
 
-Angka model terpilih sudah diukur ulang terhadap `feedback_test.csv` dengan bundle yang dilayani service ini, dan hasilnya sama. Angka tiga kandidat lain berasal dari proses training.
+Angka model terpilih sudah diukur ulang terhadap `feedback_test.csv` dengan bundle yang dilayani service ini, dan hasilnya sama. Keempat baris tabel bisa direproduksi dengan `uv run python training/train_sentiment.py --compare` (fold CV dan split test yang sama untuk semua kandidat). Lihat [`training/README.md`](../training/README.md).
 
 ## Analisis error (data test, n = 80)
 

@@ -24,12 +24,48 @@ uv run python training/train_intent.py
 uv run python training/train_sentiment.py
 uv run python training/train_intent.py --train PATH --test PATH --out DIR
 uv run python training/train_intent.py --compare
+uv run python training/train_sentiment.py --compare
 ```
 
-`--compare` scores the intent candidates (most-frequent-class baseline,
-MultinomialNB, LinearSVC, and the served Logistic Regression) with the same
-TF-IDF features, CV folds, and test split, prints the Markdown table used
-in the main README's model comparison, and exports nothing.
+`--compare` scores every candidate in the main README's model comparison
+on the same CV folds and test split, prints that Markdown table, and
+exports nothing:
+
+- Intent: most-frequent-class baseline, MultinomialNB, LinearSVC, and the
+  served Logistic Regression, all on the same TF-IDF features.
+- Sentiment: most-frequent-class baseline, TF-IDF word (1,2) with Logistic
+  Regression and with MultinomialNB, TF-IDF word + char with MultinomialNB
+  (`alpha=1.0`, word `min_df=1`), and the served word + char Logistic
+  Regression.
+
+## Data provenance
+
+Training only runs on dataset CSVs that are committed and unchanged in
+their git repo. Pull `javara-events-data` to the version you want before
+training. Each run prints the data commit, and the exported
+`metadata.json` records it under `data_provenance`:
+
+```json
+"data_provenance": {
+  "train": {
+    "path": "data/intent/intent_train.csv",
+    "sha256": "…",
+    "rows": 450,
+    "git_remote": "git@github.com:ASAH-A26-CS286/javara-events-data.git",
+    "git_commit": "0e414f3…",
+    "dirty": false
+  },
+  "test": { "…": "same fields" }
+}
+```
+
+To check which data a bundle came from, compare `sha256` with
+`sha256sum` of the CSV, or check out `git_commit` in the data repo.
+
+If a CSV is untracked, ignored, or has uncommitted changes, training stops.
+`--allow-dirty-data` overrides this for experiments; the bundle then
+records `"dirty": true` and should not replace a served bundle. Credentials
+in an http(s) remote URL are stripped before they are written.
 
 Default dataset paths:
 

@@ -12,6 +12,8 @@ Usage:
     uv run python training/train_intent.py
     uv run python training/train_intent.py --compare
     uv run python training/train_intent.py --train PATH --test PATH --out DIR
+
+The dataset CSVs must be committed in their git repo; see training/README.md.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from bundle import cross_validate, evaluate, export_bundle, load_dataset
+from bundle import compare, cross_validate, evaluate, export_bundle, load_splits
 from sklearn.dummy import DummyClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -70,26 +72,6 @@ def comparison_candidates() -> dict[str, Pipeline]:
     }
 
 
-def compare(
-    train: tuple[list[str], list[str], list[str]],
-    test: tuple[list[str], list[str]],
-) -> None:
-    """Print a Markdown comparison table; every candidate sees the same folds."""
-    train_texts, train_labels, train_clusters = train
-    test_texts, test_labels = test
-    print("| Model | CV F1-macro (mean ± std) | Test F1-macro | Test accuracy |")
-    print("|---|---|---|---|")
-    for name, pipeline in comparison_candidates().items():
-        metrics = cross_validate(pipeline, train_texts, train_labels, train_clusters)
-        pipeline.fit(train_texts, train_labels)
-        metrics.update(evaluate(pipeline, test_texts, test_labels))
-        print(
-            f"| {name} | {metrics['cv_f1_macro_mean']:.3f} ± "
-            f"{metrics['cv_f1_macro_std']:.3f} | {metrics['test_f1_macro']:.3f} | "
-            f"{metrics['test_accuracy']:.3f} |"
-        )
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--train", type=Path, default=DATA_DIR / "intent_train.csv")
@@ -106,18 +88,21 @@ def main() -> None:
         action="store_true",
         help="Print the model comparison table and exit without exporting a bundle.",
     )
+    parser.add_argument(
+        "--allow-dirty-data",
+        action="store_true",
+        help="Train even if the dataset CSVs are untracked or have uncommitted changes.",
+    )
     args = parser.parse_args()
 
-    train_texts, train_labels, train_clusters = load_dataset(
-        args.train, text_column="text", label_column="intent"
+    train, test, provenance = load_splits(
+        args.train, args.test, label_column="intent", allow_dirty=args.allow_dirty_data
     )
-    test_texts, test_labels, _ = load_dataset(
-        args.test, text_column="text", label_column="intent"
-    )
-    print(f"train={len(train_labels)} rows, test={len(test_labels)} rows")
+    train_texts, train_labels, train_clusters = train
+    test_texts, test_labels, _ = test
 
     if args.compare:
-        compare((train_texts, train_labels, train_clusters), (test_texts, test_labels))
+        compare(comparison_candidates(), train, test)
         return
 
     pipeline = build_pipeline()
@@ -141,6 +126,7 @@ def main() -> None:
         model_name="TF-IDF + Tuned LogisticRegression",
         model_version="tfidf-logreg-v1",
         dataset_version=f"intent-v1.2.0 (train={len(train_labels)} rows)",
+        data_provenance=provenance,
         label_order=LABEL_ORDER,
         threshold=0.3,
         metrics=metrics,
