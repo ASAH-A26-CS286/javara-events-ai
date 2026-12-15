@@ -20,6 +20,7 @@ _NOT_LOADED = {"intent": False, "sentiment": False, "rag_index": False}
         "`commit` shows which git commit is deployed."
     ),
     response_model=HealthResponse,
+    response_description="Service is up; `models_loaded` shows which models are ready.",
 )
 def health(request: Request):
     loaded = getattr(request.app.state, "models_loaded", _NOT_LOADED)

@@ -23,6 +23,7 @@ router = APIRouter(tags=["generate"])
         "in WIB."
     ),
     response_model=GenerateCaptionResponse,
+    response_description="Caption draft (from Gemini or the template fallback).",
 )
 async def generate_caption(request: GenerateCaptionRequest) -> GenerateCaptionResponse:
     return await caption.generate_caption(request)
@@ -40,6 +41,7 @@ async def generate_caption(request: GenerateCaptionRequest) -> GenerateCaptionRe
         "time, location, collaborator) is not composited yet."
     ),
     response_model=GenerateImageResponse,
+    response_description="One poster per requested ratio; failed ratios are reported per item.",
     responses=error_responses(
         500,
         status_500="Every requested ratio failed, or an unexpected server error.",

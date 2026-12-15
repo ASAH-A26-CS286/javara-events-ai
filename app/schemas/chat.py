@@ -8,6 +8,8 @@ from app.schemas.intent import Intent
 
 
 class Channel(StrEnum):
+    """Where the participant sent the message from."""
+
     WEB = "web"
     TELEGRAM = "telegram"
 
@@ -177,7 +179,7 @@ class ChatResponse(BaseModel):
     route: ChatRoute = Field(..., description="How the reply was produced.")
     model_used: str = Field(
         ...,
-        description=("'rule-based', 'template', or the SLM or Gemini model name."),
+        description="'rule-based', 'template', or the SLM or Gemini model name.",
     )
     fallback_used: bool = Field(
         ...,

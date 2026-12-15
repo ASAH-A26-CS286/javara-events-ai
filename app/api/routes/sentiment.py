@@ -54,6 +54,7 @@ def _inference_failed(message: str) -> JSONResponse:
         "`503 MODEL_NOT_READY` when the sentiment model failed to load at startup."
     ),
     response_model=PredictSentimentResponse,
+    response_description="Predicted sentiment of the feedback.",
     responses=_NOT_READY_RESPONSES,
 )
 def predict_sentiment(
@@ -79,6 +80,7 @@ def predict_sentiment(
         "`503 MODEL_NOT_READY` when the sentiment model failed to load at startup."
     ),
     response_model=SentimentBatchResponse,
+    response_description="One result per item, in request order.",
     responses=_NOT_READY_RESPONSES,
 )
 def predict_sentiment_batch(
