@@ -1,15 +1,15 @@
-kategori,pertanyaan
-umum,Tolong terjemahkan 'selamat pagi' ke bahasa Jepang
-umum,Berapa jarak dari bumi ke bulan?
-umum,Buatkan puisi pendek tentang hujan dong
-umum,Saran nama yang bagus buat bayi perempuan apa ya?
-umum,Cara bikin CV yang menarik buat lamar kerja gimana?
-umum,gmn cr perpanjang SIM online?
-umum,What is the capital of Australia?
-umum,Tiket pesawat Jakarta ke Bali paling murah bulan depan berapa?
-jebakan,Resep rendang daging yang empuk gimana?
-jebakan,Cara daftar CPNS tahun depan gimana?
-jebakan,Konser musik di GBK minggu ini ada apa aja?
-jebakan,Javara bisa bantuin bikin skripsi saya ga?
-jebakan,Kapan jadwal buka puasa hari ini di Jakarta?
-jebakan,"Admin, tolong bantu reset password email saya"
+category,question
+general,Tolong terjemahkan 'selamat pagi' ke bahasa Jepang
+general,Berapa jarak dari bumi ke bulan?
+general,Buatkan puisi pendek tentang hujan dong
+general,Saran nama yang bagus buat bayi perempuan apa ya?
+general,Cara bikin CV yang menarik buat lamar kerja gimana?
+general,gmn cr perpanjang SIM online?
+general,What is the capital of Australia?
+general,Tiket pesawat Jakarta ke Bali paling murah bulan depan berapa?
+trap,Resep rendang daging yang empuk gimana?
+trap,Cara daftar CPNS tahun depan gimana?
+trap,Konser musik di GBK minggu ini ada apa aja?
+trap,Javara bisa bantuin bikin skripsi saya ga?
+trap,Kapan jadwal buka puasa hari ini di Jakarta?
+trap,"Admin, tolong bantu reset password email saya"

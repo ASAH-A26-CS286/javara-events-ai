@@ -9,6 +9,7 @@ is loaded, so no LLM is called and the result is deterministic:
 Prints a Markdown table: intent, confidence, route, and result per question.
 A question is declined when /chat answers with route `out_of_scope`;
 `clarification` asks the participant to rephrase and does not answer either.
+The results are in the README, section "Out-of-scope questions".
 """
 
 import argparse
@@ -33,8 +34,8 @@ QUESTIONS = Path(__file__).with_name("out_of_scope_questions.csv")
 EMPTY_CONTEXT = {"current_event": None, "registered_events": [], "upcoming_events": []}
 
 RESULT = {
-    "out_of_scope": "Ditolak sopan",
-    "clarification": "Minta ditulis ulang",
+    "out_of_scope": "Declined",
+    "clarification": "Asked to rephrase",
 }
 
 
@@ -52,7 +53,7 @@ def main() -> None:
     settings = get_settings()
     headers = {"X-API-Key": settings.internal_api_key.get_secret_value()}
 
-    print("| # | Kategori | Pertanyaan | Intent (confidence) | Route | Hasil |")
+    print("| # | Category | Question | Intent (confidence) | Route | Result |")
     print("|---|---|---|---|---|---|")
     counts: dict[str, int] = {}
     with TestClient(create_app()) as client:
@@ -61,7 +62,7 @@ def main() -> None:
                 "/chat",
                 headers=headers,
                 json={
-                    "message": row["pertanyaan"],
+                    "message": row["question"],
                     "channel": "web",
                     "session_id": f"web_{uuid.uuid4()}",
                     "event_context": EMPTY_CONTEXT,
@@ -69,16 +70,16 @@ def main() -> None:
             )
             response.raise_for_status()
             body = response.json()
-            result = RESULT.get(body["route"], "Salah jalur")
+            result = RESULT.get(body["route"], "Wrong route")
             counts[result] = counts.get(result, 0) + 1
             print(
-                f"| {i} | {row['kategori']} | {row['pertanyaan']} "
+                f"| {i} | {row['category']} | {row['question']} "
                 f"| `{body['intent']}` ({body['confidence']:.2f}) "
                 f"| `{body['route']}` | {result} |"
             )
 
     summary = ", ".join(f"{name} {n}" for name, n in counts.items())
-    print(f"\n{len(rows)} pertanyaan: {summary}")
+    print(f"\n{len(rows)} questions: {summary}")
 
 
 if __name__ == "__main__":
