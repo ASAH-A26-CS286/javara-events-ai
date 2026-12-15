@@ -94,6 +94,12 @@ _ERROR_EXAMPLES: dict[int, tuple[str, str, str, list[dict[str, str]]]] = {
         "Internal server error",
         [],
     ),
+    503: (
+        "The model this endpoint needs failed to load at startup.",
+        "MODEL_NOT_READY",
+        "Intent classification model is not loaded",
+        [],
+    ),
 }
 
 

@@ -12,7 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.dates import utc_now_iso
 
 # HTTP status -> error.code. 503 MODEL_NOT_READY is for a model or RAG index
-# that is not loaded; nothing returns it yet while the classifiers are mocks.
+# that failed to load at startup (e.g. /predict-intent without its model).
 ERROR_CODES: dict[int, str] = {
     status.HTTP_400_BAD_REQUEST: "BAD_REQUEST",
     status.HTTP_401_UNAUTHORIZED: "UNAUTHORIZED",

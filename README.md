@@ -46,9 +46,9 @@ Request/response shapes follow the API contract
 (`javara-events-pm`, `api-contract.md`). Errors use the standard
 envelope (`success: false`, `error.code`, `meta.timestamp`), documented in
 `/docs` as `ErrorResponse`: `401` `UNAUTHORIZED`, `422` `VALIDATION_ERROR`,
-`500` `INTERNAL_SERVER_ERROR`. `503` `MODEL_NOT_READY` is reserved for a model
-or RAG index that is not loaded; nothing returns it yet while the classifiers
-are mocks.
+`500` `INTERNAL_SERVER_ERROR`, `503` `MODEL_NOT_READY`. `/predict-intent`
+returns `503` when the intent model failed to load at startup; the rest of the
+service keeps running and `/health` reports `intent: false`.
 
 Intents: `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`,
 `di_luar_konteks`.
@@ -176,37 +176,58 @@ the private-access check, warm-up, and how to compare candidate models are in
 
 ## Mock classifiers (temporary)
 
-`/predict-intent`, `/predict-sentiment`, and the intent step of `/chat`
-currently run on a keyword-based mock (`app/services/mock_classifier.py`) so the back-end can
-integrate before the dataset lands. Mock responses carry
-`model_used: "mock"` and the same shape as the real ones, so the back-end
-needs no change when the models land. The mock will be replaced by the
-trained intent and sentiment models. Mock confidence is not a model metric.
+`/predict-sentiment` and the intent step of `/chat` still run on a
+keyword-based mock (`app/services/mock_classifier.py`); `/predict-intent`
+already serves the trained model. Mock responses carry the same shape as the
+real ones, so the back-end needs no change when the models land. Mock
+confidence is not a model metric.
 
 ## Intent and sentiment models
 
-> **Not trained yet.** This section is the template for the results. Fill it
-> in once the labelled datasets from `javara-events-data` land.
+> **Intent: trained and served** (`tfidf-logreg-v1`). **Sentiment: not filled
+> in yet.**
 
-Both classifiers are trained in this repo (`app/ml/`, preprocessing in
-`app/nlp/`). They do not use a ready-made pretrained model, AutoML, or a
-proprietary LLM API.
+Both classifiers are trained by the team from the labelled datasets in
+`javara-events-data`. They do not use a ready-made pretrained model, AutoML,
+or a proprietary LLM API. This repo serves the exported bundle: loading and
+inference in `app/ml/`, preprocessing (shared with training) in `app/nlp/`.
+Details of the intent bundle and its startup checks:
+[`docs/intent-model.md`](docs/intent-model.md).
+
+> The intent dataset is synthetic. Scores below measure the model on
+> synthetic held-out data, not on real participant messages; re-check the
+> threshold once real chat logs exist.
 
 ### Data
 
 | | Intent | Sentiment |
 |---|---|---|
-| Source | `javara-events-data` (file: _TBD_) | `javara-events-data` (file: _TBD_) |
-| Rows (train / test) | _TBD_ | _TBD_ |
+| Source | `javara-events-data` (`data/intent/intent_train.csv`, `intent_test.csv`; dataset `intent-v1.2.0`) | `javara-events-data` (file: _TBD_) |
+| Rows (train / test) | 450 / 150 | _TBD_ |
 | Classes | `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`, `di_luar_konteks` | `positive`, `negative` |
-| Class balance | _TBD (count per class)_ | _TBD (count per class)_ |
-| Split | _TBD (e.g. stratified 80/20, fixed seed)_ | _TBD_ |
+| Class balance | Balanced: 90 train / 30 test per class | _TBD (count per class)_ |
+| Split | 75/25 by paraphrase cluster (`cluster_id`): the 3 variants of a sentence (formal, informal, typo/slang) never appear in both train and test | _TBD_ |
+
+The intent CSVs label two classes `info_event` and `out_of_context`; they map
+to `tanya_event` and `di_luar_konteks`.
 
 ### Preprocessing
 
-_TBD: list the steps in order (e.g. lowercase, slang normalization,
-punctuation and number handling, TF-IDF settings), plus how class imbalance
-was handled if it was._
+**Intent** (`app/nlp/intent_preprocessing.py`, `v1.0.0`; the same function
+runs in training and serving):
+
+1. Unicode NFKC normalization, lowercase, trim.
+2. Keep chat compounds before stripping punctuation (`h-1` → `h1`,
+   `check-in` → `checkin`, `e-mail` → `email`).
+3. Punctuation → spaces, collapse whitespace.
+4. Token-by-token slang and abbreviation normalization (`NORMALIZATION_MAP`,
+   e.g. `jdwl` → `jadwal`, `gmn` → `bagaimana`).
+5. TF-IDF inside the model pipeline: unigrams, `sublinear_tf`, `min_df=1`.
+
+Classes are already balanced; the classifier also uses
+`class_weight="balanced"`.
+
+**Sentiment:** _TBD_
 
 ### Model comparison
 
@@ -214,10 +235,14 @@ Metric: **F1-macro** on the same test split for every candidate.
 
 **Intent**
 
-| Model / configuration | F1-macro | Accuracy | Notes |
-|---|---|---|---|
-| _Candidate A_ | _TBD_ | _TBD_ | |
-| _Candidate B_ | _TBD_ | _TBD_ | |
+Candidates are compared on `StratifiedGroupKFold` cross-validation
+over the train split (grouped by `cluster_id`); only the chosen model is then
+scored on the test split.
+
+| Model / configuration | CV F1-macro (mean ± std) | Test F1-macro | Test accuracy | Notes |
+|---|---|---|---|---|
+| TF-IDF + Logistic Regression, tuned (`tfidf-logreg-v1`) | 0.749 ± 0.035 | 0.846 | 0.847 | Chosen. `C=1.0`, `newton-cg`, `class_weight="balanced"` |
+| _TBD: other candidate(s) from the training run_ | _TBD_ | — | — | |
 
 **Sentiment**
 
@@ -228,10 +253,18 @@ Metric: **F1-macro** on the same test split for every candidate.
 
 ### Chosen models
 
-- **Intent:** _TBD (model + why: score, per-class errors, size, latency)_
+- **Intent:** TF-IDF + Logistic Regression (`tfidf-logreg-v1`). _TBD: why it
+  beat the other candidates (score gap, per-class errors)._ It gives
+  `predict_proba` scores, which the confidence threshold needs. Confidence threshold **0.30**: with
+  5 classes the top probability usually lies around 0.33–0.55, so the old
+  0.60 kept only 5.6% of out-of-fold predictions (25/450); 0.30 keeps 82.2%
+  (370/450) at a confident-prediction accuracy of 0.789.
 - **Sentiment:** _TBD_
 
-Training command and the model artifact location: _TBD_.
+Model artifact: `models/intent/tfidf-logreg-v1/` (`model.joblib`,
+`labels.json`, `metadata.json`, `checksum.sha256`); `INTENT_MODEL_DIR`
+overrides the path. Training command: _TBD (training code lives outside this
+repo)_.
 
 ## Testing
 
@@ -251,19 +284,20 @@ runs the real one.
 
 - `app/api/routes/` — HTTP endpoints (thin: validate, call a service, respond)
 - `app/schemas/` — Pydantic request/response contracts
-- `app/services/` — endpoint logic: intent/sentiment classifier and chat
-  routing (mock for now), caption, image generation and compositing,
+- `app/services/` — endpoint logic: chat routing, the mock sentiment
+  classifier, caption, image generation and compositing,
   RAG retrieval, and the shared fallback helper
 - `app/core/` — settings, logging, middleware, API-key auth, error envelope
 - `app/providers/`, `app/prompts/` — generative-AI providers, prompts, and
   the poster layout spec
 - `app/assets/backgrounds/` — default poster backgrounds (sources in
   `SOURCE.md`)
-- `app/ml/`, `app/nlp/` — model training and text preprocessing (planned)
+- `app/ml/`, `app/nlp/` — model loading and inference, text preprocessing
+- `models/` — exported model bundles served by the API
 - `rag/` — knowledge-base chunking and index build (build time); `rag/chroma/` is the built index
 - `slm/` — the `javara-events-slm` service (Ollama Dockerfile, deploy guide); deployed separately
 - `eval/` — evaluation scripts (RAG prompt trial, later the 15-question SLM vs Gemini test)
-- `docs/` — design notes ([poster template layout](docs/poster-template-layout.md) for 4:5 and 9:16)
+- `docs/` — design notes ([poster template layout](docs/poster-template-layout.md) for 4:5 and 9:16, [intent model](docs/intent-model.md))
 - `tests/` — pytest suite; `tests/fixtures/kb/` holds dummy knowledge-base
   documents
 
@@ -283,7 +317,8 @@ runs the real one.
   (`javara-events-data`); each document lists its own `source`.
   `tests/fixtures/kb/` is made-up sample data for tests only.
 - **Intent and sentiment datasets:** supplied by the Data Science team
-  (`javara-events-data`); see [Intent and sentiment models](#intent-and-sentiment-models).
+  (`javara-events-data`). The intent dataset is synthetic (600 Indonesian
+  utterances); see [Intent and sentiment models](#intent-and-sentiment-models).
 - **Brand profile** (`app/prompts/brand_profile_v1.yaml`): the Javara x
   Dicoding use-case document, public media articles about Javara, and an
   analysis of public Instagram posts. Each point in the file names its
@@ -303,6 +338,9 @@ runs the real one.
 | [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | HTTP client |
 | [PyYAML](https://github.com/yaml/pyyaml) | MIT | Prompt, few-shot, and brand-profile files |
 | [Pillow](https://github.com/python-pillow/Pillow) | MIT-CMU | Fitting poster backgrounds to the canvas, PNG encoding |
+| [scikit-learn](https://github.com/scikit-learn/scikit-learn) | BSD-3-Clause | Intent model (TF-IDF + Logistic Regression), metrics in tests |
+| [joblib](https://github.com/joblib/joblib) | BSD-3-Clause | Loading the exported model bundle |
+| [NumPy](https://github.com/numpy/numpy) | BSD-3-Clause | Probability checks during inference |
 | [pytest](https://github.com/pytest-dev/pytest), [pytest-asyncio](https://github.com/pytest-dev/pytest-asyncio) | MIT, Apache-2.0 | Tests |
 | [Ruff](https://github.com/astral-sh/ruff) | MIT | Lint and format |
 | [pre-commit](https://github.com/pre-commit/pre-commit) | MIT | Git hooks |
