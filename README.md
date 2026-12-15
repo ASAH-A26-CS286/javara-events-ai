@@ -277,9 +277,10 @@ Metric: **F1-macro** on the same test split for every candidate.
 
 **Intent**
 
-Every candidate uses the same preprocessing and TF-IDF features (unigrams,
-`sublinear_tf`) and the same 5-fold `StratifiedGroupKFold` cross-validation
-over the train split (grouped by `cluster_id`). The model is selected on CV
+Every candidate uses the same preprocessing and the same 5-fold
+`StratifiedGroupKFold` cross-validation over the train split (grouped by
+`cluster_id`). All except the "defaults" row share the same TF-IDF features
+(unigrams, `sublinear_tf`). The model is selected on CV
 F1-macro; test scores are listed for reference. Reproduce the table with
 `uv run python training/train_intent.py --compare`.
 
@@ -288,6 +289,7 @@ F1-macro; test scores are listed for reference. Reproduce the table with
 | Most-frequent-class baseline (`DummyClassifier`) | 0.067 ± 0.000 | 0.067 | 0.200 | Floor: always predicts one class |
 | TF-IDF + MultinomialNB | 0.670 ± 0.032 | 0.785 | 0.793 | |
 | TF-IDF + LinearSVC (`class_weight="balanced"`) | 0.745 ± 0.046 | 0.833 | 0.833 | No `predict_proba` |
+| TF-IDF + Logistic Regression, scikit-learn defaults (before tuning) | 0.742 ± 0.027 | 0.852 | 0.853 | `TfidfVectorizer()` + `LogisticRegression()` |
 | TF-IDF + Logistic Regression, tuned (`tfidf-logreg-v1`) | **0.749 ± 0.035** | **0.846** | **0.847** | Chosen. `C=1.0`, `newton-cg`, `class_weight="balanced"` |
 
 **Sentiment**
@@ -309,7 +311,7 @@ split. Reproduce the table with
 ### Chosen models
 
 - **Intent:** TF-IDF + Logistic Regression (`tfidf-logreg-v1`). Highest CV
-  F1-macro of the four, with a lower spread across folds than LinearSVC
+  F1-macro of the five, with a lower spread across folds than LinearSVC
   (± 0.035 vs. ± 0.046). LinearSVC is close (0.745), but it has no
   `predict_proba`, and the confidence threshold that decides when the chat
   asks the participant to rephrase needs probability scores. MultinomialNB
@@ -329,6 +331,29 @@ split. Reproduce the table with
   `implicit` and `typo_slang` feedback (0.60 accuracy each) and
   registration/attendance comments (0.50); details in
   [`docs/sentiment-model.md`](docs/sentiment-model.md).
+
+### Effect of tuning
+
+Both models were tuned on CV F1-macro (train split only). No data
+augmentation was used.
+
+| Model | Before tuning (CV / test F1-macro) | After tuning (CV / test F1-macro) | Change (CV / test) |
+|---|---|---|---|
+| Sentiment (Logistic Regression) | 0.679 / 0.687 | 0.714 / 0.725 | **+0.035 / +0.038** |
+| Intent (Logistic Regression) | 0.742 / 0.852 | 0.749 / 0.846 | +0.007 / −0.006 |
+
+- **Sentiment: tuning helped.** Before: word unigram + bigram TF-IDF and
+  `LogisticRegression()` at defaults. After: word unigram TF-IDF plus
+  character n-grams (`char_wb` 3–5), both `min_df=2`, and `C=0.5`. CV and
+  test F1-macro both rise by about 0.04.
+- **Intent: tuning made almost no difference.** The tuned settings differ
+  from the defaults only in `sublinear_tf`, the `newton-cg` solver, and
+  `class_weight="balanced"` (`C=1.0` is the default, and the train split
+  already has 90 rows per class). The CV gain of 0.007 is well inside the
+  fold spread (± 0.035), and test F1 is 0.006 lower. The tuned settings are
+  kept because they were selected on CV before the test split was used. For
+  intent, the choice of algorithm matters more than tuning: MultinomialNB
+  scores 0.670 CV F1-macro, Logistic Regression 0.749.
 
 Model artifacts: `models/intent/tfidf-logreg-v1/` and
 `models/sentiment/tfidf-logreg-sentiment-v1/` (each `model.joblib`,

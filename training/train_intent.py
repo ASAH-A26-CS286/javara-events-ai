@@ -57,7 +57,8 @@ def build_pipeline() -> Pipeline:
 
 
 def comparison_candidates() -> dict[str, Pipeline]:
-    """Candidates for --compare: same TF-IDF features, different classifiers."""
+    """Candidates for --compare: same TF-IDF features, different classifiers,
+    plus Logistic Regression at scikit-learn defaults to show the effect of tuning."""
     return {
         "Most-frequent-class baseline (DummyClassifier)": Pipeline(
             [("tfidf", _tfidf()), ("classifier", DummyClassifier())]
@@ -67,6 +68,10 @@ def comparison_candidates() -> dict[str, Pipeline]:
         ),
         "TF-IDF + LinearSVC (balanced)": Pipeline(
             [("tfidf", _tfidf()), ("classifier", LinearSVC(class_weight="balanced"))]
+        ),
+        # Before tuning: scikit-learn defaults for both steps.
+        "TF-IDF + Logistic Regression (defaults, before tuning)": Pipeline(
+            [("tfidf", TfidfVectorizer()), ("classifier", LogisticRegression())]
         ),
         "TF-IDF + Logistic Regression (tfidf-logreg-v1)": build_pipeline(),
     }
