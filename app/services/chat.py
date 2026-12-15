@@ -1,7 +1,7 @@
 """Reply routing for POST /chat.
 
 Routing follows the API contract:
-- confidence below threshold -> clarification (no LLM)
+- not confident (top model score below its threshold) -> clarification (no LLM)
 - tanya_event -> answer from event_context (rule-based, no LLM)
 - cara_daftar -> template + registration link
 - info_javara -> RAG: SLM -> Gemini -> template (app/services/rag.py)
@@ -14,10 +14,12 @@ every LLM provider is down.
 Event times in replies are written in WIB.
 """
 
+import re
 from dataclasses import dataclass
 
 from app.core.config import Settings
 from app.core.dates import format_wib
+from app.nlp import preprocess_text
 from app.schemas.chat import (
     Channel,
     ChatRoute,
@@ -25,9 +27,8 @@ from app.schemas.chat import (
     EventContextItem,
     UpcomingEventItem,
 )
-from app.schemas.intent import Intent
+from app.schemas.intent import Intent, PredictIntentResponse
 from app.services import rag
-from app.services.mock_classifier import CONFIDENCE_THRESHOLD
 
 _CLARIFY_REPLY = (
     "Maaf, saya belum yakin maksud pertanyaan Anda. Bisa ditulis ulang "
@@ -55,6 +56,68 @@ _REDIRECT_TO_TELEGRAM_REPLY = (
     "Untuk berbicara dengan tim admin, silakan lanjutkan lewat bot Telegram Javara. "
     "Tim kami akan membantu Anda di sana."
 )
+
+
+# Matched against preprocess_text() output, so slang such as "jdwl", "kpn",
+# or "wiken" is already normalized to "jadwal", "kapan", "akhir pekan".
+_EVENT_SIGNAL = re.compile(
+    r"\b(jadwal|kapan|acara|event|workshop|kelas|weekend|akhir pekan|collab|tanggal|jam|mulai)\b"
+)
+_EVENT_GUARD_MARGIN = 0.25
+# Intents that most often win narrowly over tanya_event on event questions.
+_EVENT_GUARD_FROM = (Intent.INFO_JAVARA, Intent.DI_LUAR_KONTEKS)
+
+
+@dataclass(frozen=True)
+class GuardedIntent:
+    intent: Intent
+    confidence: float
+    is_confident: bool
+    guarded: bool = False
+
+
+def apply_event_guard(message: str, prediction: PredictIntentResponse) -> GuardedIntent:
+    """Route near-tie event questions to tanya_event.
+
+    tanya_event is the weakest intent: event questions often lose narrowly to
+    info_javara (when they mention Javara) or di_luar_konteks. When one of
+    those wins by less than the margin over tanya_event and the preprocessed
+    text has an event or time word, the message is treated as tanya_event.
+
+    A redirected message reports the tanya_event score as `confidence`, but
+    `is_confident` still follows the model's top score: the model was sure
+    enough that the message is one of the two, and the guard picks between
+    them. If the top score is below the threshold, the message still goes to
+    clarification.
+    """
+    unchanged = GuardedIntent(
+        intent=prediction.intent,
+        confidence=prediction.confidence,
+        is_confident=prediction.is_confident,
+    )
+    if prediction.intent not in _EVENT_GUARD_FROM:
+        return unchanged
+    event_score = prediction.scores.get(Intent.TANYA_EVENT.value, 0.0)
+    runner_up = max(
+        (
+            score
+            for label, score in prediction.scores.items()
+            if label != prediction.intent.value
+        ),
+        default=0.0,
+    )
+    if (
+        event_score == runner_up
+        and prediction.confidence - event_score < _EVENT_GUARD_MARGIN
+        and _EVENT_SIGNAL.search(preprocess_text(message))
+    ):
+        return GuardedIntent(
+            intent=Intent.TANYA_EVENT,
+            confidence=event_score,
+            is_confident=prediction.is_confident,
+            guarded=True,
+        )
+    return unchanged
 
 
 @dataclass
@@ -127,7 +190,7 @@ async def build_reply(
     *,
     message: str,
     intent: Intent,
-    confidence: float,
+    is_confident: bool,
     channel: Channel,
     event_context: EventContext,
     rag_index: rag.RagIndex | None,
@@ -135,7 +198,7 @@ async def build_reply(
     deadline: float,
 ) -> ChatRouting:
     """deadline: seconds left for the reply; only the RAG route needs it."""
-    if confidence < CONFIDENCE_THRESHOLD:
+    if not is_confident:
         return ChatRouting(
             reply=_CLARIFY_REPLY, route=ChatRoute.CLARIFICATION, model_used="template"
         )

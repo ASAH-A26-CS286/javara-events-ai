@@ -47,9 +47,9 @@ Request/response shapes follow the API contract
 envelope (`success: false`, `error.code`, `meta.timestamp`), documented in
 `/docs` as `ErrorResponse`: `401` `UNAUTHORIZED`, `422` `VALIDATION_ERROR`,
 `500` `INTERNAL_SERVER_ERROR`, `503` `MODEL_NOT_READY`. `/predict-intent`
-returns `503` when the intent model failed to load at startup, and the two
-sentiment endpoints when the sentiment model did; the rest of the service
-keeps running and `/health` reports that model as `false`.
+and `/chat` return `503` when the intent model failed to load at startup, and
+the two sentiment endpoints when the sentiment model did; the rest of the
+service keeps running and `/health` reports that model as `false`.
 
 Intents: `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`,
 `di_luar_konteks`.
@@ -125,16 +125,29 @@ the SLM and Gemini.
 
 ## Chat (`/chat`)
 
-`/chat` classifies the message, then routes it (`app/services/chat.py`):
+`/chat` classifies the message with the trained intent model, then routes it
+(`app/services/chat.py`):
 
 | Intent | Route | Answer | LLM |
 |---|---|---|---|
-| confidence < threshold | `clarification` | Ask to rephrase, list what the bot can help with | no |
+| confidence < model threshold (0.30) | `clarification` | Ask to rephrase, list what the bot can help with | no |
 | `tanya_event` | `event_context` | Event data from the BE `event_context`, times in WIB | no |
 | `cara_daftar` | `template` | Steps + registration link | no |
 | `info_javara` | `rag` | RAG answer (below) | yes |
 | `hubungi_admin` | `escalate` | Telegram: `escalate_to_admin: true`; web: points to the Telegram bot | no |
 | `di_luar_konteks` | `out_of_scope` | Polite decline | no |
+
+**Event guard** (`apply_event_guard()`). Event questions often lose narrowly
+to `info_javara` (when they mention Javara) or `di_luar_konteks`. When one of
+those two wins by less than 0.25 over `tanya_event` and the preprocessed
+message has an event or time word (`kapan`, `jadwal`, `acara`, `event`,
+`workshop`, `kelas`, `tanggal`, `jam`, ...; slang such as `jdwl` or `kpn`
+counts after normalization), `/chat` routes it as `tanya_event`. `confidence`
+is then the `tanya_event` score, while `is_confident` follows the model's top
+score: a redirected question is answered from `event_context` even when its
+`tanya_event` score is below 0.30, but still goes to clarification when the
+model's top score is. `/predict-intent` returns the raw model output without
+the guard.
 
 Only `info_javara` uses an LLM, so the other routes keep working when every
 provider is down. `info_javara` answer chain (`rag.answer_question()`), within
@@ -177,10 +190,9 @@ the private-access check, warm-up, and how to compare candidate models are in
 
 ## Mock classifiers (temporary)
 
-The intent step of `/chat` still runs on a keyword-based mock
-(`app/services/mock_classifier.py`); `/predict-intent`, `/predict-sentiment`,
-and `/predict-sentiment/batch` already serve the trained models. Mock
-confidence is not a model metric.
+`/predict-intent`, `/chat`, `/predict-sentiment`, and
+`/predict-sentiment/batch` all serve the trained models; no endpoint runs on
+the keyword-based mock (`app/services/mock_classifier.py`) anymore.
 
 ## Intent and sentiment models
 

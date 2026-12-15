@@ -61,6 +61,7 @@ def test_protected_endpoints_document_error_envelope(openapi, path):
     ("path", "message"),
     [
         ("/predict-intent", "Intent classification model is not loaded"),
+        ("/chat", "Intent classification model is not loaded"),
         ("/predict-sentiment", "Sentiment classification model is not loaded"),
         ("/predict-sentiment/batch", "Sentiment classification model is not loaded"),
     ],
