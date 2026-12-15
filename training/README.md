@@ -23,7 +23,13 @@ Clone it next to this repo, or pass explicit paths:
 uv run python training/train_intent.py
 uv run python training/train_sentiment.py
 uv run python training/train_intent.py --train PATH --test PATH --out DIR
+uv run python training/train_intent.py --compare
 ```
+
+`--compare` scores the intent candidates (most-frequent-class baseline,
+MultinomialNB, LinearSVC, and the served Logistic Regression) with the same
+TF-IDF features, CV folds, and test split, prints the Markdown table used
+in the main README's model comparison, and exports nothing.
 
 Default dataset paths:
 

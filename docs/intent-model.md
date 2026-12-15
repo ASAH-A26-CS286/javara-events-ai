@@ -101,7 +101,9 @@ Test yang relevan ada di `tests/test_intent.py`, `tests/test_intent_loader.py`, 
 INTENT_TEST_CSV=/path/ke/intent_test.csv uv run pytest tests/test_intent.py -k heldout
 ```
 
-`intent_test.csv` dari `javara-events-data` bisa langsung dipakai. Test ini memetakan label lama dataset (`info_event`, `out_of_context`) ke label kanonis (`tanya_event`, `di_luar_konteks`).
+`intent_test.csv` dari `javara-events-data` bisa langsung dipakai karena sudah memakai 5 label kanonis. Untuk CSV versi lama, test ini masih memetakan label `info_event` dan `out_of_context` ke `tanya_event` dan `di_luar_konteks`.
+
+Model dilatih ulang dengan `uv run python training/train_intent.py`, dan tabel perbandingan model bisa direproduksi dengan `--compare`. Lihat [`training/README.md`](../training/README.md).
 
 ## Mengganti bundle
 
