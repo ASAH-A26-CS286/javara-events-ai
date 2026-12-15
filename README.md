@@ -390,8 +390,11 @@ DRY_RUN=1 ./deploy.sh   # checks only, prints the commands
 
 `deploy.sh` refuses to run unless `HEAD` is `origin/main`, tracked files are
 clean, and CI passed on that commit. It builds only the committed files
-(`git archive`), tags the image with the commit, and sets `GIT_SHA`, so
-`GET /health` reports the live commit in `commit`. It changes nothing else on
+(`git archive`) plus a RAG index built from `javara-events-data` at
+`origin/main` (needs `GEMINI_API_KEY` in `.env` and that repo cloned next to
+this one), tags the image with the commit, and sets `GIT_SHA`, so
+`GET /health` reports the live commit in `commit`. The deploy fails if
+`/health` does not report `rag_index: true`. It changes nothing else on
 the service: env vars, secrets, service account, and resources stay as they
 are. The SLM has its own script, `slm/deploy.sh`.
 

@@ -69,12 +69,16 @@ without its neighbours.
 uv run python -m rag.build_index --out rag/chroma
 ```
 
-- Needs `GEMINI_API_KEY`. Run it on a laptop or in CI, **before** building the
-  image. The Dockerfile copies `rag/chroma/` with the rest of the repo.
+- Needs `GEMINI_API_KEY`. The index is not in git. For local runs, build it
+  into `rag/chroma/` as above. For production, `deploy.sh` builds it from
+  `javara-events-data` at `origin/main` into the Cloud Build upload, and the
+  Dockerfile copies it with the rest of the repo. `deploy.sh` fails if the
+  live service then reports `rag_index: false`.
 - Rebuilding replaces the collection. If embedding fails, the old index stays.
-- `rag/chroma/` must not be gitignored. Without a `.gcloudignore`,
-  `gcloud builds submit` skips gitignored files, so the index would be missing
-  from the Cloud Build upload.
+- Do not commit `rag/chroma/`, and do not gitignore it either. Without a
+  `.gcloudignore`, `gcloud builds submit` skips gitignored files (the upload
+  folder keeps this repo's `.gitignore`), so the index would be missing from
+  the image.
 - The collection metadata stores `embedding_model`, `kb_fingerprint`,
   `chunk_count`, `dummy_chunk_count`, and `built_at`. At startup the service
   refuses an index built with a different embedding model than
