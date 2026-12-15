@@ -14,7 +14,7 @@ def test_predict_sentiment_positive(client):
     body = response.json()
     assert body["sentiment"] == "positive"
     assert 0.0 <= body["confidence"] <= 1.0
-    assert body["model_used"] == "mock"
+    assert body["model_used"] == "tfidf-logreg-sentiment-v1"
 
 
 def test_predict_sentiment_negative(client):
@@ -81,7 +81,7 @@ def test_predict_sentiment_batch_keeps_order(client):
 
     assert response.status_code == status.HTTP_200_OK
     body = response.json()
-    assert body["model_used"] == "mock"
+    assert body["model_used"] == "tfidf-logreg-sentiment-v1"
     assert [r["id"] for r in body["results"]] == ["fb_001", "fb_002"]
     assert body["results"][0]["sentiment"] == "positive"
     assert body["results"][1]["sentiment"] == "negative"

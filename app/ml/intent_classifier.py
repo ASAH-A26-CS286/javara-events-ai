@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -12,6 +11,7 @@ import numpy as np
 import sklearn
 
 from app.core.config import Settings
+from app.ml.bundle import major_minor, verify_checksums
 from app.nlp import PREPROCESSING_VERSION, preprocess_text
 from app.schemas.intent import Intent, PredictIntentResponse
 
@@ -45,44 +45,6 @@ class IntentModelLoadError(RuntimeError):
 
 class IntentInferenceError(RuntimeError):
     """Raised when runtime prediction fails on a loaded intent model."""
-
-
-def _sha256_file(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def _major_minor(version_str: str) -> tuple[str, str]:
-    parts = str(version_str).strip().split(".")
-    if len(parts) < 2:
-        raise IntentModelLoadError(f"Invalid version format: {version_str!r}")
-    return parts[0], parts[1]
-
-
-def _verify_checksums(model_dir: Path) -> None:
-    checksum_path = model_dir / "checksum.sha256"
-    parsed: dict[str, str] = {}
-    for line in checksum_path.read_text(encoding="utf-8").splitlines():
-        stripped = line.strip()
-        if not stripped:
-            continue
-        parts = stripped.split("  ", 1)
-        if len(parts) != 2:
-            raise IntentModelLoadError(
-                f"Malformed line in checksum.sha256: {stripped!r}"
-            )
-        parsed[parts[1]] = parts[0]
-
-    expected_targets = {"model.joblib", "labels.json", "metadata.json"}
-    if set(parsed.keys()) != expected_targets:
-        raise IntentModelLoadError(
-            f"checksum.sha256 must list {sorted(expected_targets)}, got {sorted(parsed.keys())}"
-        )
-
-    for filename, expected_sha in parsed.items():
-        target = model_dir / filename
-        actual_sha = _sha256_file(target)
-        if actual_sha != expected_sha:
-            raise IntentModelLoadError(f"SHA-256 mismatch for {filename}")
 
 
 def resolve_intent_model_dir(settings: Settings) -> Path:
@@ -165,14 +127,14 @@ def load_intent_classifier(model_dir: Path) -> IntentClassifierService:
                 f"Missing required artifact file: {model_dir / filename}"
             )
 
-    _verify_checksums(model_dir)
+    verify_checksums(model_dir, IntentModelLoadError)
 
     try:
         labels_data = json.loads(
             (model_dir / "labels.json").read_text(encoding="utf-8")
         )
         metadata = json.loads((model_dir / "metadata.json").read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise IntentModelLoadError(
             f"Invalid JSON in artifact metadata/labels: {exc}"
         ) from exc
@@ -205,9 +167,9 @@ def load_intent_classifier(model_dir: Path) -> IntentClassifierService:
             f"runtime={PREPROCESSING_VERSION!r}"
         )
 
-    if _major_minor(str(metadata["sklearn_version"])) != _major_minor(
-        sklearn.__version__
-    ):
+    if major_minor(
+        str(metadata["sklearn_version"]), IntentModelLoadError
+    ) != major_minor(sklearn.__version__, IntentModelLoadError):
         raise IntentModelLoadError(
             f"Incompatible scikit-learn major.minor version: artifact={metadata['sklearn_version']!r}, "
             f"runtime={sklearn.__version__!r}"
