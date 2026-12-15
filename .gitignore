@@ -222,3 +222,6 @@ __marimo__/
 # Project
 data/
 out/
+
+# Training output
+training/output/
