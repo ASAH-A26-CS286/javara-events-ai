@@ -4,7 +4,7 @@ Run it where GEMINI_API_KEY is available (laptop or CI), before building the
 image; the Dockerfile copies the result, so the container never embeds
 documents at startup.
 
-    uv run python -m rag.build_index --kb data/kb --out rag/chroma
+    uv run python -m rag.build_index --kb ../javara-events-data/data/knowledge-base --out rag/chroma
 
 Rebuilding replaces the collection, so the index always matches the KB
 folder exactly.
@@ -100,7 +100,10 @@ def main() -> None:
     settings = get_settings()
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument(
-        "--kb", type=Path, default=Path("data/kb"), help="knowledge base folder"
+        "--kb",
+        type=Path,
+        default=Path("../javara-events-data/data/knowledge-base"),
+        help="knowledge base folder (default: a javara-events-data checkout next to this repo)",
     )
     parser.add_argument(
         "--out", type=Path, default=settings.chroma_dir, help="index folder"
