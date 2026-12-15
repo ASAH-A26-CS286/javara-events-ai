@@ -22,6 +22,13 @@ class HealthResponse(BaseModel):
     revision: str = Field(
         ..., description="Cloud Run revision serving the request; 'local' elsewhere."
     )
+    commit: str = Field(
+        ...,
+        description=(
+            "Short git commit of the deployed code, set by deploy.sh (GIT_SHA); "
+            "'local' when not deployed with it."
+        ),
+    )
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -37,6 +44,7 @@ class HealthResponse(BaseModel):
                     "timestamp": "2026-12-01T03:00:00Z",
                     "version": "0.1.0",
                     "revision": "javara-events-ai-00012-abc",
+                    "commit": "8c81580",
                 }
             ]
         }

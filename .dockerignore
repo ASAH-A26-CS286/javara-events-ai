@@ -7,5 +7,6 @@ tests
 __pycache__
 # Built separately (slm/Dockerfile); raw KB and eval output are not needed at runtime.
 slm
+deploy.sh
 data
 eval/out

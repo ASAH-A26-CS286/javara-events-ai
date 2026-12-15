@@ -16,7 +16,8 @@ _NOT_LOADED = {"intent": False, "sentiment": False, "rag_index": False}
     summary="Liveness check and loaded models",
     description=(
         "No API key needed. `status` is `ok` while the process is up; "
-        "`models_loaded` shows which models finished loading at startup."
+        "`models_loaded` shows which models finished loading at startup; "
+        "`commit` shows which git commit is deployed."
     ),
     response_model=HealthResponse,
 )
@@ -29,4 +30,5 @@ def health(request: Request):
         timestamp=utc_now_iso(),
         version=APP_VERSION,
         revision=os.getenv("K_REVISION", "local"),
+        commit=os.getenv("GIT_SHA", "local"),
     )

@@ -28,6 +28,18 @@ def test_health_reports_cloud_run_revision(client, monkeypatch):
     assert client.get("/health").json()["revision"] == "javara-events-ai-00042-abc"
 
 
+def test_health_commit_defaults_to_local(client, monkeypatch):
+    monkeypatch.delenv("GIT_SHA", raising=False)
+
+    assert client.get("/health").json()["commit"] == "local"
+
+
+def test_health_reports_deployed_commit(client, monkeypatch):
+    monkeypatch.setenv("GIT_SHA", "8c81580")
+
+    assert client.get("/health").json()["commit"] == "8c81580"
+
+
 def test_health_echoes_request_id(client):
     response = client.get("/health", headers={"X-Request-ID": "tes-123"})
 
