@@ -31,6 +31,29 @@ def _doc(body: str, title: str = "Dok") -> Document:
 
 # ---------------------------------------------------------------- loading
 
+PUBLIC_DOC = """# Flagship Store Kemang
+
+> Status: PUBLIC INFORMATION
+
+## Informasi
+
+### Alamat
+
+Jl. Kemang Utara A No. 3.
+
+## Sumber
+
+* Nama sumber: Flagship Store
+  * URL: https://javara.co.id/flagship-store/
+  * Tanggal akses: 2026-12-05
+* Nama sumber: Contact Us
+  * URL: https://javara.co.id/contact-us/
+
+## Catatan
+
+* Jam buka belum dapat diverifikasi.
+"""
+
 
 def test_fixture_kb_loads_with_sources_and_dummy_labels():
     docs = load_documents(FIXTURE_KB)
@@ -39,36 +62,71 @@ def test_fixture_kb_loads_with_sources_and_dummy_labels():
         "javara-store-kemang",
         "faq-event",
     }
-    assert all(d.source and d.is_dummy for d in docs)
+    assert all(d.source.startswith("DUMMY DATA. Sampel uji") for d in docs)
+    assert all(d.is_dummy and d.category == "dummy" for d in docs)
+
+
+def test_parse_reads_title_status_and_source_urls(tmp_path):
+    doc = parse_document(_write(tmp_path, "kemang.md", PUBLIC_DOC), "public")
+    assert doc.title == "Flagship Store Kemang"
+    assert doc.is_dummy is False
+    assert doc.category == "public"
+    assert doc.source == (
+        "https://javara.co.id/flagship-store/ https://javara.co.id/contact-us/"
+    )
+
+
+def test_sumber_and_catatan_are_not_indexed(tmp_path):
+    doc = parse_document(_write(tmp_path, "kemang.md", PUBLIC_DOC))
+    chunks = chunk_document(doc)
+    assert [c.section for c in chunks] == ["Alamat"]
+    assert "Status" not in doc.body
+    assert "javara.co.id" not in doc.body
+    assert "Jam buka" not in doc.body
+
+
+def test_dummy_without_sumber_takes_its_source_from_the_status_note(tmp_path):
+    text = (
+        "# FAQ\n\n> Status: DUMMY DATA\n>\n> Simulasi\n> untuk uji.\n\n## FAQ\n\nIsi.\n"
+    )
+    doc = parse_document(_write(tmp_path, "faq.md", text))
+    assert doc.is_dummy is True
+    assert doc.source == "DUMMY DATA. Simulasi untuk uji."
 
 
 @pytest.mark.parametrize(
-    ("front_matter", "error"),
+    ("text", "error"),
     [
-        ("title: A\nis_dummy: false", "source"),
-        ("source: x\nis_dummy: false", "title"),
-        ("title: A\nsource: x", "is_dummy"),
-        ("title: A\nsource: x\nis_dummy: 'ya'", "is_dummy"),
+        ("## Informasi\nIsi.", "title"),
+        ("# A\n\n## Informasi\nIsi.", "Status"),
+        ("# A\n\n> Status: RAHASIA\n\n## Informasi\nIsi.", "status must be"),
+        ("# A\n\n> Status: PUBLIC INFORMATION\n\n## Informasi\nIsi.", "Sumber"),
+        (
+            "# A\n\n> Status: DUMMY DATA\n\n## Informasi\n\n### Kosong\n",
+            "no content",
+        ),
     ],
 )
-def test_parse_rejects_missing_metadata(tmp_path, front_matter, error):
-    path = _write(tmp_path, "a.md", f"---\n{front_matter}\n---\nIsi.\n")
+def test_parse_rejects_missing_metadata_or_content(tmp_path, text, error):
     with pytest.raises(KnowledgeBaseError, match=error):
-        parse_document(path)
+        parse_document(_write(tmp_path, "a.md", text))
 
 
-def test_parse_rejects_missing_front_matter_and_empty_body(tmp_path):
-    with pytest.raises(KnowledgeBaseError, match="front matter"):
-        parse_document(_write(tmp_path, "a.md", "## Judul\nIsi."))
-    with pytest.raises(KnowledgeBaseError, match="no content"):
-        parse_document(
-            _write(
-                tmp_path, "b.md", "---\ntitle: A\nsource: x\nis_dummy: true\n---\n\n"
-            )
-        )
+def test_status_must_match_its_folder(tmp_path):
+    with pytest.raises(KnowledgeBaseError, match="'dummy/' folder"):
+        parse_document(_write(tmp_path, "a.md", PUBLIC_DOC), "dummy")
 
 
-def test_load_skips_readme_and_requires_documents(tmp_path):
+def test_load_skips_readme_and_source_register(tmp_path):
+    (tmp_path / "public").mkdir()
+    (tmp_path / "sources").mkdir()
+    _write(tmp_path, "README.md", "Format knowledge base.")
+    _write(tmp_path, "sources/source-register.md", "# Register\n\nDaftar sumber.")
+    _write(tmp_path, "public/kemang.md", PUBLIC_DOC)
+    assert [d.doc_id for d in load_documents(tmp_path)] == ["kemang"]
+
+
+def test_load_requires_documents(tmp_path):
     _write(tmp_path, "README.md", "Format knowledge base.")
     with pytest.raises(KnowledgeBaseError, match="no .md documents"):
         load_documents(tmp_path)

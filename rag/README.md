@@ -4,46 +4,69 @@ Build-time code for the `info_javara` answers. Runtime retrieval,
 the prompt, and answer clean-up live in `app/services/rag.py`.
 
 ```
-data/kb/*.md ──rag.kb──► chunks ──Gemini embedding──► rag/chroma/ (ChromaDB)
-                                   RETRIEVAL_DOCUMENT       │ copied into the image
+knowledge-base/*.md ──rag.kb──► chunks ──Gemini embedding──► rag/chroma/ (ChromaDB)
+                                          RETRIEVAL_DOCUMENT       │ copied into the image
 question ──Gemini embedding (RETRIEVAL_QUERY)──► top-k ──► distance ≤ RAG_MAX_DISTANCE?
    no  → "belum punya informasi" reply, no LLM call
    yes → prompt rag_v1 → SLM / Gemini → finalize_answer() → + event invitation
 ```
 
-## Knowledge base format (proposal for the DS team)
+## Knowledge base format
 
-One Markdown file per document, UTF-8, in one folder (`data/kb/` here, pulled
-from `javara-events-data`). A `README.md` in the folder is ignored.
+The knowledge base is the `data/knowledge-base/` folder of
+`javara-events-data`, read in the format the Data Science team writes:
 
-```markdown
----
-title: Javara Store Kemang            # required
-source: https://javara.co.id/...      # required: URL or a description of the source
-is_dummy: false                       # required: true for made-up content (e.g. event FAQ)
-category: toko                        # optional: profil | toko | produk | faq_event
----
-
-## Jam buka
-
-Toko buka setiap hari pukul ...
-
-## Parkir
-
-...
+```
+data/knowledge-base/
+├── README.md                    skipped
+├── public/*.md                  PUBLIC INFORMATION → is_dummy: false
+├── dummy/*.md                   DUMMY DATA → is_dummy: true
+└── sources/source-register.md   skipped (source register, not content)
 ```
 
-- One `##` section per topic, so each chunk covers one thing. Use short,
-  self-contained sections: a section is read without its neighbours.
-- Write facts exactly as they should be quoted (hours, address, prices).
-- The file name (without `.md`) is the document id; keep it stable.
-- `rag.build_index` refuses a file that misses `title`, `source`, or
-  `is_dummy`, so every chunk in the index can be traced to its source.
+One Markdown file per document:
+
+```markdown
+# Flagship Store Javara Culture Kemang
+
+> Status: PUBLIC INFORMATION
+
+## Informasi
+
+### Lokasi dan Alamat Resmi
+
+Javara Culture Kemang berada di ...
+
+## Sumber
+
+* Nama sumber: Flagship Store | Javara Indigenous Indonesia
+  * URL: https://javara.co.id/flagship-store/
+
+## Catatan
+
+* Jam buka belum dapat diverifikasi ...
+```
+
+How `rag/kb.py` reads it:
+
+| Field | Taken from |
+|---|---|
+| `doc_id` | File name without `.md`; unique across folders, keep it stable |
+| `title` | The first line, `# ...` (required) |
+| `is_dummy` | `> Status: PUBLIC INFORMATION` or `> Status: DUMMY DATA` under the title (required); must match the `public/` or `dummy/` folder |
+| `source` | Every URL under `## Sumber`. A public document without one is refused; a dummy one gets `DUMMY DATA.` plus the rest of its status blockquote |
+| `category` | The folder: `public` or `dummy` |
+
+Only content sections are indexed: `## Sumber` and `## Catatan` describe the
+document, so they are left out, as are `README.md` files and `sources/`. Each
+`###` section becomes its own chunk, so it should be short and make sense
+without its neighbours.
 
 ## Build
 
 ```bash
-uv run python -m rag.build_index --kb data/kb --out rag/chroma
+# --kb defaults to ../javara-events-data/data/knowledge-base (a sibling checkout)
+uv run python -m rag.build_index --out rag/chroma
 ```
 
 - Needs `GEMINI_API_KEY`. Run it on a laptop or in CI, **before** building the
@@ -122,6 +145,7 @@ uv run python -m eval.try_rag --provider gemini --out eval/out/gemini.csv
 
 - ChromaDB 1.5 (Apache-2.0): https://github.com/chroma-core/chroma
 - Gemini embedding `gemini-embedding-001`: https://ai.google.dev/gemini-api/docs/embeddings
-- `tests/fixtures/kb/`: sample documents for tests only, all `is_dummy: true`.
+- `tests/fixtures/kb/`: sample documents for tests only, in the same format,
+  all under `dummy/`.
   Store hours, parking, and the event FAQ are made up. The production
   knowledge base comes from `javara-events-data`.

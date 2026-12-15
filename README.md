@@ -142,7 +142,7 @@ Details, the knowledge-base file format, and the calibration notes are in
 [`rag/README.md`](rag/README.md).
 
 ```bash
-uv run python -m rag.build_index --kb data/kb --out rag/chroma   # needs GEMINI_API_KEY
+uv run python -m rag.build_index --out rag/chroma                # needs GEMINI_API_KEY
 uv run python -m rag.query "jam buka toko kemang"                # check retrieval
 uv run python -m eval.try_rag --provider gemini                  # prompt end to end
 ```
