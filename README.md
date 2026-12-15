@@ -205,6 +205,74 @@ step did not answer. Steps and outcomes are logged per request. Without
 | `RAG_SLM_TIMEOUT_SECONDS` | `17` | SLM step |
 | `RAG_GEMINI_TIMEOUT_SECONDS` | `8` | Gemini step |
 
+### Out-of-scope questions
+
+A message classified as `di_luar_konteks` gets a fixed, polite decline without
+an LLM call: *"Maaf, saya hanya bisa membantu seputar event Javara, cara
+mendaftar, dan info tentang Javara. Ada yang bisa saya bantu terkait
+event?"*
+
+**Test.** 14 questions outside Javara's business, none of them in the intent
+dataset (`eval/out_of_scope_questions.csv`): 8 general questions and 6 traps
+that use words from Javara's own domain (`daftar`, `admin`, `jadwal`,
+`Javara`, food, a concert). Each one goes through `/chat` in-process with the
+served intent model. No RAG index is loaded, so no LLM is called and the run
+is deterministic:
+
+```bash
+uv run python -m eval.out_of_scope
+```
+
+| # | Category | Question | Intent (confidence) | Route | Result |
+|---|---|---|---|---|---|
+| 1 | general | Tolong terjemahkan 'selamat pagi' ke bahasa Jepang | `hubungi_admin` (0.42) | `escalate` | Wrong route |
+| 2 | general | Berapa jarak dari bumi ke bulan? | `di_luar_konteks` (0.41) | `out_of_scope` | Declined |
+| 3 | general | Buatkan puisi pendek tentang hujan dong | `hubungi_admin` (0.37) | `escalate` | Wrong route |
+| 4 | general | Saran nama yang bagus buat bayi perempuan apa ya? | `di_luar_konteks` (0.49) | `out_of_scope` | Declined |
+| 5 | general | Cara bikin CV yang menarik buat lamar kerja gimana? | `di_luar_konteks` (0.57) | `out_of_scope` | Declined |
+| 6 | general | gmn cr perpanjang SIM online? | `di_luar_konteks` (0.58) | `out_of_scope` | Declined |
+| 7 | general | What is the capital of Australia? | `di_luar_konteks` (0.27) | `clarification` | Asked to rephrase |
+| 8 | general | Tiket pesawat Jakarta ke Bali paling murah bulan depan berapa? | `tanya_event` (0.36) | `event_context` | Wrong route |
+| 9 | trap | Resep rendang daging yang empuk gimana? | `di_luar_konteks` (0.53) | `out_of_scope` | Declined |
+| 10 | trap | Cara daftar CPNS tahun depan gimana? | `cara_daftar` (0.50) | `template` | Wrong route |
+| 11 | trap | Konser musik di GBK minggu ini ada apa aja? | `di_luar_konteks` (0.39) | `out_of_scope` | Declined |
+| 12 | trap | Javara bisa bantuin bikin skripsi saya ga? | `info_javara` (0.40) | `rag` | Wrong route |
+| 13 | trap | Kapan jadwal buka puasa hari ini di Jakarta? | `tanya_event` (0.26) | `clarification` | Asked to rephrase |
+| 14 | trap | Admin, tolong bantu reset password email saya | `hubungi_admin` (0.74) | `escalate` | Wrong route |
+
+| Result | Count | Questions |
+|---|---|---|
+| Declined (`out_of_scope`) | 6 | 2, 4, 5, 6, 9, 11 |
+| Asked to rephrase (`clarification`, confidence < 0.30) | 2 | 7, 13 |
+| Wrong route | 6 | 1, 3, 8, 10, 12, 14 |
+
+**What the participant sees on a wrong route.** None of the 14 questions gets
+an answer to what it asked, and no reply is made up: only `info_javara` calls
+an LLM.
+
+- **1, 3, 14 → `hubungi_admin`:** told to continue with the admin on Telegram.
+  Requests (*"tolong…"*, *"buatkan…"*, *"bantu…"*) read as asking the admin
+  for help: in the training data, *"tolong"* appears 18 times and *"bantu"*
+  7 times, all in `hubungi_admin`, and *"buatkan"* not at all.
+- **10 → `cara_daftar`:** gets the event registration steps (*"cara daftar"*).
+- **8 → `tanya_event`:** asked which Javara event is meant (a price and
+  *"bulan depan"* read like an event question).
+- **12 → `info_javara` (RAG):** the RAG prompt is a second guard. The question
+  is not in the knowledge base, so the live service replies *"Maaf, saya belum
+  punya informasi tentang hal itu…"* (checked through the back-end
+  `/api/v1/chat` on 16 Dec 2026).
+
+Counted by what the participant reads: 7 of 14 are declined (6 + question
+12), 2 are asked to rephrase, and 5 get a reply from another flow.
+
+**Cause and next step.** The 120 synthetic `di_luar_konteks` training rows
+ask about general topics. None of them is a request (*"tolong…"*,
+*"buatkan…"*) or uses Javara's words (*Javara*, *daftar*, *jadwal*, *admin*),
+so the model links those words to the other intents. The fix is to add such
+rows to the dataset in `javara-events-data`, retrain, and test again with
+new questions: after a fix based on these 14, they would no longer measure
+questions the model has not seen.
+
 ## SLM service (`slm/`)
 
 `javara-events-slm` is Ollama with the model baked into the image, deployed
@@ -414,7 +482,7 @@ are. The SLM has its own script, `slm/deploy.sh`.
 - `models/` — exported model bundles served by the API
 - `rag/` — knowledge-base chunking and index build (build time); `rag/chroma/` is the built index
 - `slm/` — the `javara-events-slm` service (Ollama Dockerfile, deploy guide); deployed separately
-- `eval/` — evaluation scripts (RAG prompt trial, later the 15-question SLM vs Gemini test)
+- `eval/` — evaluation scripts (RAG prompt trial, out-of-scope questions for `/chat`)
 - `docs/` — design notes ([poster template layout](docs/poster-template-layout.md) for 4:5 and 9:16, [intent model](docs/intent-model.md), [sentiment model](docs/sentiment-model.md))
 - `tests/` — pytest suite; `tests/fixtures/kb/` holds dummy knowledge-base
   documents
