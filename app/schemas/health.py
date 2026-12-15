@@ -5,10 +5,10 @@ class ModelsLoaded(BaseModel):
     """Which models finished loading at startup."""
 
     intent: bool = Field(
-        ..., description="Trained intent model; false while the mock is used."
+        ..., description="Trained intent model; false if it failed to load."
     )
     sentiment: bool = Field(
-        ..., description="Trained sentiment model; false while the mock is used."
+        ..., description="Trained sentiment model; false if it failed to load."
     )
     rag_index: bool = Field(..., description="ChromaDB index for info_javara answers.")
 
@@ -16,7 +16,9 @@ class ModelsLoaded(BaseModel):
 class HealthResponse(BaseModel):
     status: str = Field(..., description="'ok' while the service is up.")
     service: str = Field(..., description="Always 'javara-events-ai'.")
-    models_loaded: ModelsLoaded
+    models_loaded: ModelsLoaded = Field(
+        ..., description="Which models finished loading at startup."
+    )
     timestamp: str = Field(..., description="Server time, ISO 8601 UTC.")
     version: str = Field(..., description="Service version.")
     revision: str = Field(

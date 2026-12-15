@@ -6,6 +6,8 @@ from app.schemas.common import MAX_SENTIMENT_TEXT_LENGTH, TextRequest
 
 
 class Sentiment(StrEnum):
+    """Sentiment label of a feedback text."""
+
     POSITIVE = "positive"
     NEGATIVE = "negative"
 
@@ -31,7 +33,7 @@ class PredictSentimentRequest(TextRequest):
 
 _SENTIMENT_DESCRIPTION = "Predicted sentiment."
 _CONFIDENCE_DESCRIPTION = "Score of the predicted sentiment (0-1)."
-_MODEL_USED_DESCRIPTION = "Sentiment model name, or 'mock' while the mock is used."
+_MODEL_USED_DESCRIPTION = "Name of the trained sentiment model."
 
 
 class PredictSentimentResponse(BaseModel):
@@ -84,6 +86,8 @@ class SentimentBatchRequest(BaseModel):
 
 
 class SentimentBatchItemResult(BaseModel):
+    """Classification result for one batch item."""
+
     id: str = Field(..., description="Feedback id from the request.")
     sentiment: Sentiment = Field(..., description=_SENTIMENT_DESCRIPTION)
     confidence: float = Field(..., ge=0.0, le=1.0, description=_CONFIDENCE_DESCRIPTION)

@@ -44,16 +44,20 @@ class TextRequest(BaseModel):
 
 
 class ErrorDetail(BaseModel):
+    """One invalid field in a validation error."""
+
     field: str = Field(..., description="Dotted path of the invalid field.")
     reason: str = Field(..., description="Why the value was rejected.")
 
 
 class ErrorInfo(BaseModel):
+    """What went wrong."""
+
     code: str = Field(
         ...,
         description=(
             "Machine-readable code: UNAUTHORIZED, VALIDATION_ERROR, "
-            "INTERNAL_SERVER_ERROR."
+            "MODEL_NOT_READY, INTERNAL_SERVER_ERROR."
         ),
     )
     message: str = Field(..., description="Human-readable summary.")
@@ -64,6 +68,8 @@ class ErrorInfo(BaseModel):
 
 
 class ErrorMeta(BaseModel):
+    """Response metadata."""
+
     timestamp: str = Field(..., description="ISO 8601 UTC with milliseconds.")
 
 
@@ -71,8 +77,8 @@ class ErrorResponse(BaseModel):
     """Error envelope used by every error response of this service."""
 
     success: Literal[False] = Field(default=False, description="Always false.")
-    error: ErrorInfo
-    meta: ErrorMeta
+    error: ErrorInfo = Field(..., description="Error code, message, and details.")
+    meta: ErrorMeta = Field(..., description="Response metadata.")
 
 
 _ERROR_EXAMPLES: dict[int, tuple[str, str, str, list[dict[str, str]]]] = {

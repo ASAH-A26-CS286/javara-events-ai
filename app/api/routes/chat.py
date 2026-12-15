@@ -17,9 +17,10 @@ router = APIRouter(tags=["chat"])
     "/chat",
     summary="Answer a participant message via intent routing",
     description=(
-        "Single-turn: no conversation history is kept. The trained intent model "
-        "classifies the message and its intent picks the route:\n\n"
-        "- `tanya_event` -> answered from `event_context` (`event_context`)\n"
+        "Single-turn: no conversation history is kept. The message intent picks "
+        "the route:\n\n"
+        "- `tanya_event` -> answered from the request's `event_context` "
+        "(route `event_context`)\n"
         "- `cara_daftar` -> template with the registration link (`template`)\n"
         "- `info_javara` -> knowledge-base answer (`rag`)\n"
         "- `hubungi_admin` -> `escalate`; on telegram `escalate_to_admin: true`, "
@@ -35,6 +36,7 @@ router = APIRouter(tags=["chat"])
         "The response carries the log metadata the back-end stores."
     ),
     response_model=ChatResponse,
+    response_description="Reply plus the routing metadata the back-end logs.",
     responses=error_responses(503),
 )
 async def chat(payload: ChatRequest, request: Request) -> ChatResponse:

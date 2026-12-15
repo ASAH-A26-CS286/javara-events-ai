@@ -23,6 +23,7 @@ router = APIRouter(tags=["intent"])
         "so the back-end does not call this in the production flow."
     ),
     response_model=PredictIntentResponse,
+    response_description="Predicted intent with per-class scores.",
     responses=error_responses(503),
 )
 def predict_intent(
