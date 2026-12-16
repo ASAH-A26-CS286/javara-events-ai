@@ -226,7 +226,5 @@ out/
 # Training output
 training/output/
 
-# Sentiment sidecar / model binaries (not committed)
+# Sentiment sidecar build output; model binary tracked via Git LFS
 sidecar/sentiment/target/
-models/sentiment/nuansa-v4/*.onnx
-*.onnx

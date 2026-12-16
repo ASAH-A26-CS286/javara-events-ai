@@ -4,12 +4,11 @@ Candidate sentiment model served by the Rust sidecar in
 `sidecar/sentiment/`. TF-IDF sentiment in main stays as fallback; this
 model does not switch production traffic by itself.
 
-## Model file (not in this repo)
+## Model file (Git LFS)
 
-`model_quint8_pc.onnx`, 111,858,979 bytes (111.9 MB), is intentionally
-not committed. Where the binary lives (release asset or storage) is a
-team decision. Until then, obtain the file from the team and verify:
-
+model_quint8_pc.onnx, 111,858,979 bytes (111.9 MB), is committed via
+Git LFS so reviewers can fetch it. Run git lfs pull after cloning,
+then verify:
     sha256sum model_quint8_pc.onnx
     # bb56472f61a9032e04df88cc0ac02f74ecda384f16f0704278233b8bd1bdd170
 
