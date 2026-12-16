@@ -4,6 +4,8 @@ Reproduces the served bundle in models/intent/tfidf-logreg-v1:
 TF-IDF unigram (sublinear_tf) + LogisticRegression (C=1.0, newton-cg,
 class_weight=balanced), threshold 0.3. Expected on the current dataset:
 CV F1-macro about 0.749, test F1-macro about 0.846, test accuracy 0.8467.
+Also prints the test confusion matrix and per-class scores, and records
+both in metadata.json under metrics.
 
 With --compare, scores the candidate models behind the README comparison
 table on the same CV folds and test split, and exports nothing.
@@ -21,7 +23,15 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from bundle import compare, cross_validate, evaluate, export_bundle, load_splits
+from bundle import (
+    class_report,
+    compare,
+    cross_validate,
+    evaluate,
+    export_bundle,
+    load_splits,
+    print_class_report,
+)
 from sklearn.dummy import DummyClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
@@ -124,6 +134,9 @@ def main() -> None:
         f"test accuracy {metrics['test_accuracy']:.4f}, "
         f"test F1-macro {metrics['test_f1_macro']:.4f}"
     )
+    report = class_report(pipeline, test_texts, test_labels, LABEL_ORDER)
+    print_class_report(report)
+    metrics.update(report)
 
     out_dir = export_bundle(
         pipeline,

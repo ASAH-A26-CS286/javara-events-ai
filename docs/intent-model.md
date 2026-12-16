@@ -17,6 +17,33 @@ Cara service ini memuat dan melayani model intent 5 kelas di `POST /predict-inte
 | Runtime | Python 3.12, scikit-learn 1.9.x, joblib 1.6.x |
 | Test F1-macro / akurasi | 0.8457 / 0.8467 (150 baris test sintetis) |
 
+## Analisis error (data test, n = 150)
+
+Confusion matrix model terpilih di `intent_test.csv` (30 baris per kelas). Baris adalah label aktual, kolom adalah prediksi:
+
+| Aktual \ Prediksi | `cara_daftar` | `di_luar_konteks` | `hubungi_admin` | `info_javara` | `tanya_event` |
+|---|:---:|:---:|:---:|:---:|:---:|
+| **`cara_daftar`** | **25** | 0 | 2 | 0 | 3 |
+| **`di_luar_konteks`** | 1 | **24** | 1 | 0 | 4 |
+| **`hubungi_admin`** | 2 | 0 | **28** | 0 | 0 |
+| **`info_javara`** | 0 | 0 | 0 | **29** | 1 |
+| **`tanya_event`** | 0 | 1 | 1 | 7 | **21** |
+
+| Kelas | Precision | Recall | F1 |
+|---|:---:|:---:|:---:|
+| `cara_daftar` | 0.893 | 0.833 | 0.862 |
+| `di_luar_konteks` | 0.960 | 0.800 | 0.873 |
+| `hubungi_admin` | 0.875 | 0.933 | 0.903 |
+| `info_javara` | 0.806 | 0.967 | 0.879 |
+| `tanya_event` | 0.724 | 0.700 | 0.712 |
+
+- **`tanya_event` → `info_javara`** adalah kesalahan terbesar. 7 dari 9 pesan `tanya_event` yang salah diprediksi sebagai `info_javara`, dan ketujuh prediksi `info_javara` yang salah berasal dari `tanya_event`. Pesan-pesan itu menyebut Javara atau kolaboratornya tanpa nama event yang jelas (mis. "Weekend ini di Javara Kemang ada acara apa aja?", "fine dining jvra sm chef sp kolaborasinya?"). Akibatnya, pertanyaan tentang event bisa dijawab lewat RAG, bukan dari data event yang dikirim back-end.
+- **`di_luar_konteks` jarang salah tebak, tetapi sering terlewat.** Precision-nya tertinggi (0.960), tetapi 6 dari 30 pesan di luar konteks lolos ke kelas lain, 4 di antaranya ke `tanya_event` (pertanyaan kurs dolar dan perawatan kaktus). Pesan seperti itu dijawab dengan konteks event, bukan ditolak.
+- **`tanya_event` juga menarik kesalahan dari kelas lain:** 3 pesan `cara_daftar` dan 4 pesan `di_luar_konteks`. Dari 29 prediksi `tanya_event`, 8 salah (precision 0.724).
+- **`cara_daftar` ↔ `hubungi_admin`** tertukar 2 kali ke tiap arah. Pesannya menyebut pendaftaran sekaligus meminta bantuan admin, mis. "Dapatkah pihak admin mengirimkan kembali tautan formulir kegiatan ke nomor saya?" (`cara_daftar`) dan "Saya tidak sengaja salah mengetikkan alamat surel saya pada formulir pendaftaran" (`hubungi_admin`).
+
+Angka ini tersimpan di `metadata.json` (`metrics.confusion_matrix`, `metrics.per_class_test`). `training/train_intent.py` mencetak dan merekamnya setiap kali melatih ulang, dan uji paritas di bawah mencocokkan confusion matrix bundle dengan metadata.
+
 ## Isi bundle
 
 Bundle ada di `models/intent/tfidf-logreg-v1/`. Path bisa diganti lewat env `INTENT_MODEL_DIR`.
@@ -25,7 +52,7 @@ Bundle ada di `models/intent/tfidf-logreg-v1/`. Path bisa diganti lewat env `INT
 |---|---|
 | `model.joblib` | Pipeline TF-IDF + Logistic Regression. Tidak bergantung pada kode kustom saat di-unpickle: preprocessing dijalankan di luar pipeline. |
 | `labels.json` | Urutan 5 label, sama dengan `model.classes_` |
-| `metadata.json` | Versi, threshold, metrik CV/test, hyperparameter, versi preprocessing dan hash-nya |
+| `metadata.json` | Versi, threshold, metrik CV/test (termasuk confusion matrix dan skor per kelas), hyperparameter, versi preprocessing dan hash-nya |
 | `checksum.sha256` | SHA-256 dari `model.joblib`, `labels.json`, `metadata.json` (format `sha256sum`, dua spasi) |
 
 ## Pemeriksaan saat startup
@@ -95,7 +122,7 @@ uv run uvicorn app.main:app --port 8000
 INTENT_MODEL_DIR=/nonexistent/intent-model uv run uvicorn app.main:app --port 8000
 ```
 
-Test yang relevan ada di `tests/test_intent.py`, `tests/test_intent_loader.py`, dan `tests/test_health_contract.py`. Uji paritas 150 baris test hanya jalan bila `INTENT_TEST_CSV` diset. Uji ini mencocokkan akurasi dan F1-macro dengan `metadata.json`:
+Test yang relevan ada di `tests/test_intent.py`, `tests/test_intent_loader.py`, dan `tests/test_health_contract.py`. Uji paritas 150 baris test hanya jalan bila `INTENT_TEST_CSV` diset. Uji ini mencocokkan akurasi, F1-macro, dan confusion matrix dengan `metadata.json`:
 
 ```bash
 INTENT_TEST_CSV=/path/ke/intent_test.csv uv run pytest tests/test_intent.py -k heldout
