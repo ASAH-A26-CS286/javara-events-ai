@@ -1,6 +1,6 @@
 # Model Klasifikasi Intent — `tfidf-logreg-v1`
 
-Cara service ini memuat dan melayani model intent 5 kelas di `POST /predict-intent`. Data latih, preprocessing, perbandingan model, dan alasan pemilihan ada di [README](../README.md#intent-and-sentiment-models).
+Cara service ini memuat dan melayani model intent 5 kelas di `POST /predict-intent`. Data latih, preprocessing, perbandingan model, dan alasan pemilihan ada di [README](../README.md#51-model-intent--sentimen).
 
 > [!IMPORTANT]
 > Model dilatih dan dievaluasi dengan **dataset sintetis** (`intent-v1.2.0`: 450 baris train, 150 baris test, `is_synthetic_dataset: true`). Threshold `0.30` dan kalibrasi probabilitas perlu dievaluasi ulang dengan log percakapan nyata sebelum dianggap final.

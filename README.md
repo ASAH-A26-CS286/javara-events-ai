@@ -1,541 +1,436 @@
 # javara-events-ai
 
-Internal AI service for Javara Events (Capstone A26-CS286): intent and
-sentiment classification, promotional content generation, and RAG-powered
-chat ("Tanya Javara").
+[![CI](https://github.com/ASAH-A26-CS286/javara-events-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/ASAH-A26-CS286/javara-events-ai/actions/workflows/ci.yml)
 
-The back-end (`javara-events-api`) calls this service with the internal API
-key. The front-end never calls it directly.
+AI service internal untuk **Javara Events**: klasifikasi intent dan sentimen, generator konten promosi (caption dan poster), serta asisten chat "Tanya Javara" berbasis RAG. Service ini hanya dipanggil oleh back-end (`javara-events-api`) dengan API key internal, tidak pernah langsung oleh front-end.
 
-## Problem and users
+> Bagian dari **Javara Events** (Capstone Asah 2026, Tim **A26-CS286**):
+> [web](https://github.com/ASAH-A26-CS286/javara-events-web) · [api](https://github.com/ASAH-A26-CS286/javara-events-api) · [ai](https://github.com/ASAH-A26-CS286/javara-events-ai) · [data](https://github.com/ASAH-A26-CS286/javara-events-data) · Live: [/health](https://javara-events-ai-ks6ykc5vqa-et.a.run.app/health) · Swagger: [/docs](https://javara-events-ai-ks6ykc5vqa-et.a.run.app/docs) · PIC: **Naufal (AI Engineer)** · **Aminadab (AI Engineer)**
 
-Javara runs events with restaurants, chefs, and communities to bring visitors
-to its Kemang flagship store. Events are conditional and can take place at the
-store or at a partner's venue, and they are promoted on Instagram.
+README di sub-folder ([`rag/`](rag/README.md), [`slm/`](slm/README.md), [`training/`](training/README.md)) berisi detail teknis per modul dan sengaja ditulis dalam bahasa Inggris.
 
-**Users.** Event participants and prospective visitors, who need event
-information and a way to register. The Javara admin team, who prepare
-promotional material and review participant feedback.
+---
 
-**Before this prototype.** Javara has no system for event registration or
-participant questions: event details reach participants through Instagram
-posts, and anything not stated in a post has to be asked to the team
-directly.
+## 1. Masalah & Solusi
 
-> **Team assumption.** The use case does not describe how participants asked
-> questions before. The chat assistant was proposed by the team in the Project
-> Plan, not requested by Javara. It will be validated during the demo to
-> Javara.
+Javara mengadakan event bersama restoran, chef, dan komunitas untuk mendatangkan pengunjung ke *flagship store* Kemang. Event bersifat kondisional, bisa berlangsung di toko atau di tempat mitra, dan dipromosikan lewat Instagram.
 
-**What the models solve.**
+**Pengguna.** Peserta dan calon pengunjung, yang butuh informasi event dan cara mendaftar. Tim admin Javara, yang menyiapkan materi promosi dan meninjau feedback peserta.
 
-| Model | Problem | Output |
-|---|---|---|
-| Intent classifier (trained by the team) | Participants ask about schedules, registration, or Javara in free text, and each kind of question needs a different source of answer. | Routes each message (web and Telegram) to the right answer, asks the participant to rephrase when it is unsure, and politely declines out-of-scope questions. See [Chat](#chat-chat). |
-| RAG with a self-hosted SLM (Gemini as fallback) | Questions about Javara itself (profile, Javara Culture, the Kemang store, products) need answers grounded in Javara's public information, not invented by a model. | Answers `info_javara` questions only from the knowledge base, says it has no information and points to the admin when nothing relevant is found, and ends with an invitation to the nearest event at Javara Store Kemang. See [RAG](#rag-for-info_javara). |
-| Sentiment classifier (trained by the team) | Free-text feedback is hard to summarize across events. | Labels H+1 feedback as positive or negative so it can be summarized per event. |
-| Gemini caption and image generator | Promotional material for each event is made by hand. | Draft caption and 4:5 / 9:16 images from saved event data. The admin reviews and edits them before posting. |
+**Sebelum prototype ini.** Javara belum punya sistem pendaftaran event maupun layanan tanya-jawab peserta. Detail event sampai ke peserta lewat unggahan Instagram, dan hal yang tidak tertulis di unggahan harus ditanyakan langsung ke tim.
 
-## Quickstart
+> **Asumsi tim.** Use case tidak menjelaskan bagaimana peserta bertanya sebelumnya. Asisten chat diusulkan tim di Project Plan, bukan diminta Javara, dan akan divalidasi saat demo ke Javara.
+
+**Masalah yang diselesaikan model:**
+
+| Model | Masalah | Hasil |
+| --- | --- | --- |
+| Klasifikasi intent (dilatih tim) | Peserta bertanya soal jadwal, pendaftaran, atau Javara dengan teks bebas, dan tiap jenis pertanyaan butuh sumber jawaban berbeda. | Mengarahkan setiap pesan (web dan Telegram) ke jawaban yang tepat, meminta peserta mengulang saat ragu, dan menolak sopan pertanyaan di luar cakupan. Lihat [§5.2](#52-asisten-chat-chat). |
+| RAG dengan SLM self-hosted (Gemini sebagai cadangan) | Pertanyaan tentang Javara (profil, Javara Culture, toko Kemang, produk) harus dijawab dari informasi publik Javara, bukan dikarang model. | Menjawab pertanyaan `info_javara` hanya dari knowledge base, menyatakan belum punya informasi dan mengarahkan ke admin bila tidak ada yang relevan, lalu ditutup dengan ajakan ke event terdekat di Javara Store Kemang. Lihat [§5.3](#53-rag-untuk-info_javara). |
+| Klasifikasi sentimen (dilatih tim) | Feedback teks bebas sulit diringkas lintas event. | Memberi label positif atau negatif pada feedback H+1 agar bisa diringkas per event. |
+| Generator caption dan gambar (Gemini) | Materi promosi setiap event dibuat manual. | Draft caption dan gambar 4:5 / 9:16 dari data event tersimpan. Admin meninjau dan menyuntingnya sebelum diunggah. |
+
+---
+
+## 2. Tech Stack
+
+- **Runtime & Bahasa:** Python `3.12` ([.python-version](.python-version)), FastAPI, Uvicorn, Pydantic, `uv` (manajemen dependensi)
+- **Machine Learning:** scikit-learn (TF-IDF + Logistic Regression untuk intent dan sentimen), joblib, NumPy
+- **Generative AI & RAG:** Gemini lewat `google-genai` (teks, gambar, embedding), ChromaDB (vector store), Ollama + Gemma 4 `gemma4:e2b` (SLM self-hosted), Pillow (komposisi poster)
+- **Cloud:** Google Cloud Run (service `javara-events-ai` dan `javara-events-slm`, region `asia-southeast2`)
+- **Kualitas Kode & Pengujian:** `ruff` (lint + format), `pytest` + `pytest-asyncio`, `pre-commit` + `detect-secrets`, GitHub Actions CI
+
+---
+
+## 3. Menjalankan Secara Lokal
+
+### Prasyarat
+
+- Python `3.12` dan [`uv`](https://github.com/astral-sh/uv)
+- API key Gemini. Key ini wajib diisi: tanpa key, service tidak bisa start.
+
+### Instalasi & Menjalankan
 
 ```bash
+# 1. Instal dependensi (termasuk tooling dev)
 uv sync --group dev
-```
 
-Copy the template to `.env` (gitignored) and fill in at least
-`INTERNAL_API_KEY` and `GEMINI_API_KEY`. The other variables have working
-defaults:
-
-```bash
+# 2. Salin template environment, lalu isi minimal INTERNAL_API_KEY dan GEMINI_API_KEY
 cp .env.template .env
-```
 
-Then run:
-
-```bash
+# 3. Jalankan server pengembangan (http://127.0.0.1:8000)
 uv run uvicorn app.main:app --reload
 ```
 
-API docs (Swagger) at http://127.0.0.1:8000/docs. In production both `/docs`
-and `/openapi.json` are turned off.
+Swagger ada di http://127.0.0.1:8000/docs. `/docs` dan `/openapi.json` hanya dimatikan saat `ENVIRONMENT=production`. Service yang ter-deploy berjalan dengan `ENVIRONMENT=staging`, jadi dokumentasinya online di https://javara-events-ai-ks6ykc5vqa-et.a.run.app/docs. Halaman itu hanya menampilkan skema: setiap endpoint kecuali `/health` tetap butuh `X-API-Key`.
 
-## Endpoints
+### Variabel Environment
 
-| Method & path | Auth | Description |
-|---|---|---|
-| `GET /health` | none | Liveness + loaded models |
-| `POST /predict-intent` | `X-API-Key` | Classify a participant message into one of 5 intents |
-| `POST /predict-sentiment` | `X-API-Key` | Classify feedback sentiment (`positive` / `negative`) |
-| `POST /predict-sentiment/batch` | `X-API-Key` | Classify up to 100 feedback items in one call (bulk labelling) |
-| `POST /chat` | `X-API-Key` | Route a message by intent and reply |
-| `POST /generate-caption` | `X-API-Key` | Promotional caption for an event (Gemini, template fallback) |
-| `POST /generate-image` | `X-API-Key` | Promotional posters, 4:5 and 9:16 (Gemini, default-background fallback) |
+`.env` di-gitignore. Selain dua variabel wajib, semua variabel sudah punya nilai default yang berjalan.
 
-Request/response shapes follow the API contract
-(`javara-events-pm`, `api-contract.md`). Errors use the standard
-envelope (`success: false`, `error.code`, `meta.timestamp`), documented in
-`/docs` as `ErrorResponse`: `401` `UNAUTHORIZED`, `422` `VALIDATION_ERROR`,
-`500` `INTERNAL_SERVER_ERROR`, `503` `MODEL_NOT_READY`. `/predict-intent`
-and `/chat` return `503` when the intent model failed to load at startup, and
-the two sentiment endpoints when the sentiment model did; the rest of the
-service keeps running and `/health` reports that model as `false`.
+| Variabel | Default | Fungsi |
+| --- | --- | --- |
+| `INTERNAL_API_KEY` | wajib diisi | API key yang dikirim back-end lewat header `X-API-Key` |
+| `GEMINI_API_KEY` | wajib diisi | Akses Gemini (caption, gambar, embedding, cadangan jawaban RAG) |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model teks untuk caption dan cadangan jawaban RAG |
+| `GEMINI_IMAGE_MODEL`, `GEMINI_IMAGE_FALLBACK_MODEL` | `gemini-3.1-flash-image`, `gemini-2.5-flash-image` | Model background poster (utama dan cadangan) |
+| `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Embedding RAG |
+| `SLM_URL` | kosong | URL service SLM; kosong = tanpa langkah SLM |
+| `SLM_MODEL` | `gemma4:e2b` | Tag model Ollama; harus sama dengan image SLM |
+| `SLM_USE_ID_TOKEN` | `false` | `true` di Cloud Run (service SLM privat) |
+| `CHAT_DEADLINE_SECONDS` | `27` | Total waktu `/chat` |
+| `RAG_SLM_TIMEOUT_SECONDS` | `17` | Batas waktu langkah SLM |
+| `RAG_GEMINI_TIMEOUT_SECONDS` | `8` | Batas waktu langkah Gemini |
+| `ENVIRONMENT` | `local` | `local`, `staging`, atau `production`; `/docs` mati hanya di `production` |
+| `LOG_LEVEL` | `INFO` | Level log |
 
-Intents: `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`,
-`di_luar_konteks`.
+---
 
-## Caption generator
+## 4. Penggunaan (Endpoint & Swagger)
 
-`/generate-caption` (`app/services/caption.py`) writes a draft Instagram
-caption from the event data. Chain: Gemini (10 s) → template built from the
-event data, within a 22 s deadline (BE timeout 25 s − 3 s). Gemini errors, quota,
-timeouts, and captions that fail the content check all fall back to the
-template with HTTP `200`, `fallback_used: true`, and `model_used: "template"`.
+| Method & path | Auth | Fungsi |
+| --- | --- | --- |
+| `GET /health` | tanpa | Status service dan model yang termuat |
+| `POST /predict-intent` | `X-API-Key` | Klasifikasi pesan peserta ke salah satu dari 5 intent |
+| `POST /predict-sentiment` | `X-API-Key` | Klasifikasi sentimen feedback (`positive` / `negative`) |
+| `POST /predict-sentiment/batch` | `X-API-Key` | Klasifikasi hingga 100 feedback dalam satu panggilan |
+| `POST /chat` | `X-API-Key` | Mengarahkan pesan sesuai intent lalu membalas |
+| `POST /generate-caption` | `X-API-Key` | Caption promosi untuk event (Gemini, cadangan template) |
+| `POST /generate-image` | `X-API-Key` | Poster promosi 4:5 dan 9:16 (Gemini, cadangan background bawaan) |
 
-A Gemini caption is accepted only if it contains the event title, WIB date
-and start time, location, and registration link, and none of the fictional
-names from the few-shot examples. Hashtags are appended, always ending with
-`#JavaraIndonesia`. Prompt: `app/prompts/caption_v2.txt` with
-`caption_fewshot_v2.yaml` and `brand_profile_v1.yaml`. v2 drops the fee,
-end time, and address fields of v1 because the contract does not send them.
+Intent: `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`, `di_luar_konteks`.
 
-## Image generator
+Bentuk request dan response mengikuti kontrak API tim (`api-contract.md` di `javara-events-pm`). Error memakai format standar (`success: false`, `error.code`, `meta.timestamp`), terdokumentasi di `/docs` sebagai `ErrorResponse`: `401` `UNAUTHORIZED`, `422` `VALIDATION_ERROR`, `500` `INTERNAL_SERVER_ERROR`, `503` `MODEL_NOT_READY`.
 
-`/generate-image` (`app/services/image.py`) returns one draft poster per
-requested ratio as base64 PNG: 1080×1350 (4:5) and 1080×1920 (9:16). Ratios
-run in parallel within a 42 s deadline (BE timeout 45 s − 3 s). Per ratio:
+`/predict-intent` dan `/chat` mengembalikan `503` jika model intent gagal dimuat saat startup, begitu pula dua endpoint sentimen jika model sentimen gagal dimuat. Bagian service lain tetap berjalan, dan `/health` melaporkan model tersebut `false`.
 
-1. **Layout archetype.** Chosen from keywords in the event title and theme
-   (e.g. *festival* → `V4_SPLIT_PANEL`, *pasar* → `V3_BOTANICAL_LIGHT`,
-   *hutan* → `V2_ATMOSPHERIC_CENTER`, otherwise `V1_EDITORIAL_DARK`). The
-   archetype comes from `app/prompts/layout_spec_v2.json` and decides where
-   the background leaves empty space for text.
-2. **Background.** Gemini `gemini-3.1-flash-image` (18 s) → backup Gemini
-   `gemini-2.5-flash-image` (18 s) → bundled default background
-   (`app/assets/backgrounds/`, made for `V1_EDITORIAL_DARK`). Prompt: `app/prompts/image_v1.txt` plus the
-   archetype's composition and negative prompt; it asks for a text-free
-   background, and `is_regenerate: true` adds a variation.
-3. **Compositing** (`app/services/image_compose.py`, Pillow, 3 s budget).
-   Center-crops and resizes the background to the canvas and encodes it as
-   PNG. If the background is unreadable or the result is over 5 MB, it is
-   retried once on the default background.
+---
 
-`model_used` and `fallback_used` are reported per image
-(`model_used: "default-background"` for the last step). Provider errors,
-quota, and timeouts never become HTTP errors: the response is `200` while at
-least one ratio succeeds, a ratio whose every step failed has
-`status: "failed"` with `error.code: "IMAGE_PIPELINE_FAILED"`, and the
-response is `500` only when every ratio fails. Each image is at most 5 MB.
+## 5. Model AI, Chat & Generator Konten
 
-> **Background only for now:** the event text layer (title, WIB date and
-> time, location, collaborator, logo, placed per archetype) is on hold, so
-> posters do not show the event details yet.
+### 5.1 Model Intent & Sentimen
 
-Model names can be changed with `GEMINI_IMAGE_MODEL` and
-`GEMINI_IMAGE_FALLBACK_MODEL`.
+> **Keduanya dilatih dan dilayani service ini:** intent `tfidf-logreg-v1`, sentimen `tfidf-logreg-sentiment-v1`.
 
-## RAG for `info_javara`
+Kedua model klasifikasi dilatih tim dari dataset berlabel di `javara-events-data`. Keduanya tidak memakai model pretrained siap pakai, AutoML, maupun API LLM proprietary. Repo ini melayani bundle hasil ekspor: pemuatan dan inferensi di `app/ml/`, preprocessing (sama dengan saat pelatihan) di `app/nlp/`. Detail setiap bundle, pemeriksaan saat startup, dan evaluasi lengkap: [`docs/intent-model.md`](docs/intent-model.md) dan [`docs/sentiment-model.md`](docs/sentiment-model.md).
 
-Questions about Javara (profile, Javara Culture, the Kemang store, products,
-event FAQ) are answered from a knowledge base supplied by the Data Science
-team, using ChromaDB and Gemini embeddings (`gemini-embedding-001`).
-Details, the knowledge-base file format, and the calibration notes are in
-[`rag/README.md`](rag/README.md).
+> Kedua dataset adalah **data sintetis**. Skor di bawah mengukur model pada data uji sintetis, bukan pesan atau feedback peserta nyata. Skor dan threshold intent perlu dicek ulang setelah ada data nyata.
 
-```bash
-uv run python -m rag.build_index --out rag/chroma                # needs GEMINI_API_KEY
-uv run python -m rag.query "jam buka toko kemang"                # check retrieval
-uv run python -m eval.try_rag --provider gemini                  # prompt end to end
-```
+#### Data
 
-The index is built before the image and copied into it, so the container never
-embeds documents at startup. `/health` reports `rag_index: true` once it loads.
-The prompt (`app/prompts/rag_v1.txt` + `rag_fewshot_v1.yaml`) is the same for
-the SLM and Gemini.
+| | Intent | Sentimen |
+| --- | --- | --- |
+| Sumber | `javara-events-data` (`data/intent/intent_train.csv`, `intent_test.csv`; dataset `intent-v1.2.0`) | `javara-events-data` (`data/sentiment/feedback_train.csv`, `feedback_test.csv`) |
+| Baris (latih / uji) | 450 / 150 | 320 / 80 |
+| Kelas | `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`, `di_luar_konteks` | `positive`, `negative` |
+| Keseimbangan kelas | Seimbang: 90 latih / 30 uji per kelas | Seimbang: 160 latih / 40 uji per kelas |
+| Pembagian | 75/25 per klaster parafrasa (`cluster_id`): 3 varian satu kalimat (formal, informal, typo/slang) tidak pernah muncul di latih dan uji sekaligus | 80/20 per klaster skenario (`cluster_id`, 80 latih / 20 uji, tanpa overlap): tiap skenario ditulis dalam 4 gaya (formal, informal, typo/slang, implisit) yang tetap di satu bagian |
 
-## Chat (`/chat`)
+#### Preprocessing
 
-`/chat` classifies the message with the trained intent model, then routes it
-(`app/services/chat.py`):
+**Intent** (`app/nlp/intent_preprocessing.py`, `v1.0.0`; fungsi yang sama dipakai saat pelatihan dan saat melayani):
 
-| Intent | Route | Answer | LLM |
-|---|---|---|---|
-| confidence < model threshold (0.30) | `clarification` | Ask to rephrase, list what the bot can help with | no |
-| `tanya_event` | `event_context` | Event data from the BE `event_context`, times in WIB | no |
-| `cara_daftar` | `template` | Steps + registration link | no |
-| `info_javara` | `rag` | RAG answer (below) | yes |
-| `hubungi_admin` | `escalate` | Telegram: `escalate_to_admin: true`; web: points to the Telegram bot | no |
-| `di_luar_konteks` | `out_of_scope` | Polite decline | no |
+1. Normalisasi Unicode NFKC, huruf kecil, trim.
+2. Pertahankan gabungan kata khas chat sebelum tanda baca dibuang (`h-1` → `h1`, `check-in` → `checkin`, `e-mail` → `email`).
+3. Tanda baca → spasi, rapatkan spasi.
+4. Normalisasi slang dan singkatan per token (`NORMALIZATION_MAP`, mis. `jdwl` → `jadwal`, `gmn` → `bagaimana`).
+5. TF-IDF di dalam pipeline model: unigram, `sublinear_tf`, `min_df=1`.
 
-**Event guard** (`apply_event_guard()`). Event questions often lose narrowly
-to `info_javara` (when they mention Javara) or `di_luar_konteks`. When one of
-those two wins by less than 0.25 over `tanya_event` and the preprocessed
-message has an event or time word (`kapan`, `jadwal`, `acara`, `event`,
-`workshop`, `kelas`, `tanggal`, `jam`, ...; slang such as `jdwl` or `kpn`
-counts after normalization), `/chat` routes it as `tanya_event`. `confidence`
-is then the `tanya_event` score, while `is_confident` follows the model's top
-score: a redirected question is answered from `event_context` even when its
-`tanya_event` score is below 0.30, but still goes to clarification when the
-model's top score is. `/predict-intent` returns the raw model output without
-the guard.
+Kelas sudah seimbang; classifier juga memakai `class_weight="balanced"`.
 
-Only `info_javara` uses an LLM, so the other routes keep working when every
-provider is down. `info_javara` answer chain (`rag.answer_question()`), within
-a 27 s deadline (BE timeout 30 s − 3 s):
+**Sentimen:** `preprocess_text()` yang sama (`v1.0.0`), lalu dua set fitur TF-IDF yang digabung dengan `FeatureUnion`: unigram kata dan n-gram karakter 3–5 (`char_wb`), keduanya `min_df=2` dan `sublinear_tf`. N-gram karakter membantu menangani typo dan slang. Kelas sudah seimbang.
 
-1. Embed the question (Gemini, 3 s) and retrieve from ChromaDB. No relevant
-   chunk → "belum punya informasi, hubungi admin" without calling an LLM
-   (`model_used: "template"`, `fallback_used: false`).
-2. Self-hosted SLM (`javara-events-slm`, 17 s, enough for a cold start) →
-   Gemini `GEMINI_MODEL` (8 s) → template "layanan sedang sibuk, hubungi
-   admin". Output that is empty after clean-up counts as a failure.
-3. A missing index or a failed embedding also ends in that template.
+#### Perbandingan Model
 
-Every reply ends with the invitation to the nearest event (Javara Store
-Kemang first), built from `event_context`. `model_used` is the SLM tag, the
-Gemini model, or `template`; `fallback_used` is `true` whenever the first
-step did not answer. Steps and outcomes are logged per request. Without
-`SLM_URL`, Gemini is the first step.
+Metrik: **F1-macro** pada split uji yang sama untuk semua kandidat.
 
-| Variable | Default | Meaning |
-|---|---|---|
-| `SLM_URL` | unset | SLM service URL; unset = no SLM step |
-| `SLM_MODEL` | `gemma4:e2b` | Ollama model tag; must match the SLM image |
-| `SLM_USE_ID_TOKEN` | `false` | `true` on Cloud Run (private SLM service) |
-| `CHAT_DEADLINE_SECONDS` | `27` | Total budget of `/chat` |
-| `RAG_SLM_TIMEOUT_SECONDS` | `17` | SLM step |
-| `RAG_GEMINI_TIMEOUT_SECONDS` | `8` | Gemini step |
+**Intent.** Semua kandidat memakai preprocessing yang sama dan cross-validation 5-fold `StratifiedGroupKFold` atas split latih (dikelompokkan per `cluster_id`). Semua kecuali baris "default" memakai fitur TF-IDF yang sama (unigram, `sublinear_tf`). Model dipilih berdasarkan F1-macro CV; skor uji dicantumkan sebagai rujukan. Reproduksi tabel: `uv run python training/train_intent.py --compare`.
 
-### Out-of-scope questions
+| Model / konfigurasi | CV F1-macro (mean ± std) | Test F1-macro | Test accuracy | Catatan |
+| --- | --- | --- | --- | --- |
+| Baseline kelas terbanyak (`DummyClassifier`) | 0.067 ± 0.000 | 0.067 | 0.200 | Batas bawah: selalu menebak satu kelas |
+| TF-IDF + MultinomialNB | 0.670 ± 0.032 | 0.785 | 0.793 | |
+| TF-IDF + LinearSVC (`class_weight="balanced"`) | 0.745 ± 0.046 | 0.833 | 0.833 | Tanpa `predict_proba` |
+| TF-IDF + Logistic Regression, default scikit-learn (sebelum tuning) | 0.742 ± 0.027 | 0.852 | 0.853 | `TfidfVectorizer()` + `LogisticRegression()` |
+| TF-IDF + Logistic Regression, tuned (`tfidf-logreg-v1`) | **0.749 ± 0.035** | **0.846** | **0.847** | Dipilih. `C=1.0`, `newton-cg`, `class_weight="balanced"` |
 
-A message classified as `di_luar_konteks` gets a fixed, polite decline without
-an LLM call: *"Maaf, saya hanya bisa membantu seputar event Javara, cara
-mendaftar, dan info tentang Javara. Ada yang bisa saya bantu terkait
-event?"*
+**Sentimen.** Dipilih berdasarkan cross-validation 5-fold `StratifiedGroupKFold` atas split latih (dikelompokkan per `cluster_id`); split uji baru dipakai setelah pemilihan. Semua kandidat memakai preprocessing, fold CV, dan split uji yang sama. Reproduksi tabel: `uv run python training/train_sentiment.py --compare`.
 
-**Test.** 14 questions outside Javara's business, none of them in the intent
-dataset (`eval/out_of_scope_questions.csv`): 8 general questions and 6 traps
-that use words from Javara's own domain (`daftar`, `admin`, `jadwal`,
-`Javara`, food, a concert). Each one goes through `/chat` in-process with the
-served intent model. No RAG index is loaded, so no LLM is called and the run
-is deterministic:
+| Model / konfigurasi | CV F1-macro (mean ± std) | Test F1-macro | Test accuracy | Catatan |
+| --- | --- | --- | --- | --- |
+| Baseline kelas terbanyak (`DummyClassifier`) | 0.333 ± 0.000 | 0.333 | 0.500 | Batas bawah: selalu menebak satu kelas |
+| TF-IDF kata (1,2) + Logistic Regression (baseline) | 0.679 ± 0.059 | 0.687 | 0.688 | |
+| TF-IDF kata (1,2) + MultinomialNB (baseline) | 0.689 ± 0.076 | 0.723 | 0.725 | |
+| TF-IDF kata + karakter + MultinomialNB (tuned) | 0.710 ± 0.072 | 0.670 | 0.675 | `alpha=1.0`, kata `min_df=1` |
+| TF-IDF kata + karakter + Logistic Regression (tuned, `tfidf-logreg-sentiment-v1`) | **0.714 ± 0.063** | **0.725** | **0.725** | Dipilih. `C=0.5` |
+
+#### Model Terpilih
+
+- **Intent:** TF-IDF + Logistic Regression (`tfidf-logreg-v1`).
+  - F1-macro CV tertinggi dari kelima kandidat, dengan sebaran antar-fold lebih kecil daripada LinearSVC (± 0,035 vs. ± 0,046).
+  - LinearSVC hampir setara (0,745), tetapi tidak punya `predict_proba`, padahal threshold yang menentukan kapan chat meminta peserta mengulang butuh skor probabilitas. MultinomialNB tertinggal sekitar 0,08 F1-macro CV.
+  - Di split uji, model terpilih punya F1 lebih tinggi daripada LinearSVC pada 4 dari 5 kelas. Kelas terlemah keduanya adalah `tanya_event` (F1 0,712 vs. 0,678): 7 dari 9 kesalahannya diprediksi sebagai `info_javara`, karena keduanya bertanya tentang Javara dan event-nya.
+  - **Threshold keyakinan 0,30.** Dengan 5 kelas, probabilitas tertinggi biasanya berada di 0,33–0,55. Threshold lama 0,60 hanya meloloskan 5,6% prediksi out-of-fold (25/450); 0,30 meloloskan 82,2% (370/450) dengan akurasi prediksi yakin 0,789.
+- **Sentimen:** TF-IDF kata + karakter + Logistic Regression (`tfidf-logreg-sentiment-v1`).
+  - F1-macro CV tertinggi dari kelima kandidat.
+  - Di split uji, baseline MultinomialNB hampir setara (0,723), tetapi model terpilih unggul di CV dan lebih merata antar-kelas (F1 `negative` 0,732 / `positive` 0,718, vs. 0,744 / 0,703).
+  - Titik lemah: feedback `implicit` dan `typo_slang` (akurasi masing-masing 0,60) serta komentar soal pendaftaran/kehadiran (0,50). Detail di [`docs/sentiment-model.md`](docs/sentiment-model.md).
+
+#### Efek Tuning
+
+Kedua model di-tuning berdasarkan F1-macro CV (hanya split latih). Tidak ada augmentasi data.
+
+| Model | Sebelum tuning (CV / test F1-macro) | Sesudah tuning (CV / test F1-macro) | Perubahan (CV / test) |
+| --- | --- | --- | --- |
+| Sentimen (Logistic Regression) | 0.679 / 0.687 | 0.714 / 0.725 | **+0.035 / +0.038** |
+| Intent (Logistic Regression) | 0.742 / 0.852 | 0.749 / 0.846 | +0.007 / −0.006 |
+
+- **Sentimen: tuning membantu.** Sebelum: TF-IDF unigram + bigram kata dan `LogisticRegression()` default. Sesudah: TF-IDF unigram kata ditambah n-gram karakter (`char_wb` 3–5), keduanya `min_df=2`, dan `C=0.5`. F1-macro CV dan uji sama-sama naik sekitar 0,04.
+- **Intent: tuning hampir tidak berpengaruh.**
+  - Setelan tuned hanya berbeda dari default pada `sublinear_tf`, solver `newton-cg`, dan `class_weight="balanced"` (`C=1.0` adalah default, dan split latih sudah 90 baris per kelas).
+  - Kenaikan CV 0,007 jauh di dalam sebaran antar-fold (± 0,035), dan F1 uji turun 0,006. Setelan tuned tetap dipakai karena dipilih lewat CV sebelum split uji dipakai.
+  - Untuk intent, pilihan algoritma lebih berpengaruh daripada tuning: MultinomialNB 0,670 F1-macro CV, Logistic Regression 0,749.
+
+**Artefak model:** `models/intent/tfidf-logreg-v1/` dan `models/sentiment/tfidf-logreg-sentiment-v1/` (masing-masing `model.joblib`, `labels.json`, `metadata.json`, `checksum.sha256`). Path bisa diganti lewat `INTENT_MODEL_DIR` dan `SENTIMENT_MODEL_DIR`. Kedua bundle direproduksi dari CSV `javara-events-data` dengan `uv run python training/train_intent.py` dan `uv run python training/train_sentiment.py`; lihat [`training/README.md`](training/README.md).
+
+### 5.2 Asisten Chat (`/chat`)
+
+`/chat` mengklasifikasi pesan dengan model intent, lalu mengarahkannya (`app/services/chat.py`):
+
+| Intent | Rute | Jawaban | LLM |
+| --- | --- | --- | --- |
+| keyakinan < threshold model (0,30) | `clarification` | Minta peserta mengulang, sebutkan hal yang bisa dibantu bot | tidak |
+| `tanya_event` | `event_context` | Data event dari `event_context` yang dikirim back-end, waktu dalam WIB | tidak |
+| `cara_daftar` | `template` | Langkah pendaftaran + tautan daftar | tidak |
+| `info_javara` | `rag` | Jawaban RAG (di bawah) | ya |
+| `hubungi_admin` | `escalate` | Telegram: `escalate_to_admin: true`; web: diarahkan ke bot Telegram | tidak |
+| `di_luar_konteks` | `out_of_scope` | Penolakan sopan | tidak |
+
+**Event guard** (`apply_event_guard()`).
+- Pertanyaan event sering kalah tipis dari `info_javara` (saat menyebut Javara) atau `di_luar_konteks`.
+- Jika salah satu dari keduanya menang dengan selisih kurang dari 0,25 atas `tanya_event`, dan pesan yang sudah dipreprocess memuat kata event atau waktu (`kapan`, `jadwal`, `acara`, `event`, `workshop`, `kelas`, `tanggal`, `jam`, ...; slang seperti `jdwl` atau `kpn` ikut terhitung setelah normalisasi), `/chat` mengarahkannya sebagai `tanya_event`.
+- `confidence` lalu memakai skor `tanya_event`, sedangkan `is_confident` mengikuti skor tertinggi model. Pertanyaan yang dialihkan tetap dijawab dari `event_context` walau skor `tanya_event`-nya di bawah 0,30, tetapi tetap masuk klarifikasi jika skor tertinggi model di bawah 0,30.
+- `/predict-intent` mengembalikan output mentah model tanpa guard.
+
+Hanya `info_javara` yang memakai LLM, jadi rute lain tetap berjalan saat semua provider mati. Rantai jawaban `info_javara` (`rag.answer_question()`), dalam batas 27 detik (timeout back-end 30 detik − 3 detik):
+
+1. Embed pertanyaan (Gemini, 3 detik) lalu ambil potongan dari ChromaDB. Jika tidak ada potongan relevan, jawab "belum punya informasi, hubungi admin" tanpa memanggil LLM (`model_used: "template"`, `fallback_used: false`).
+2. SLM self-hosted (`javara-events-slm`, 17 detik, cukup untuk cold start) → Gemini `GEMINI_MODEL` (8 detik) → template "layanan sedang sibuk, hubungi admin". Output yang kosong setelah dibersihkan dihitung gagal.
+3. Index yang tidak ada atau embedding yang gagal juga berakhir di template tersebut.
+
+Setiap jawaban ditutup dengan ajakan ke event terdekat (Javara Store Kemang didahulukan), yang dibangun dari `event_context`. `model_used` berisi tag SLM, model Gemini, atau `template`; `fallback_used` bernilai `true` setiap kali langkah pertama tidak menjawab. Langkah dan hasilnya dicatat di log per request. Tanpa `SLM_URL`, Gemini menjadi langkah pertama. Variabel terkait ada di [§3](#variabel-environment).
+
+#### Pertanyaan di Luar Cakupan
+
+Pesan yang diklasifikasi `di_luar_konteks` mendapat penolakan sopan yang tetap, tanpa memanggil LLM: *"Maaf, saya hanya bisa membantu seputar event Javara, cara mendaftar, dan info tentang Javara. Ada yang bisa saya bantu terkait event?"*
+
+**Uji.** 14 pertanyaan di luar bisnis Javara yang tidak ada di dataset intent (`eval/out_of_scope_questions.csv`):
+- **8 pertanyaan umum** dan **6 jebakan** yang memakai kata dari domain Javara sendiri (`daftar`, `admin`, `jadwal`, `Javara`, makanan, konser).
+- Setiap pertanyaan dijalankan lewat `/chat` di dalam proses, dengan model intent yang dilayani.
+- Index RAG tidak dimuat, jadi tidak ada LLM yang dipanggil dan hasilnya deterministik.
 
 ```bash
 uv run python -m eval.out_of_scope
 ```
 
-| # | Category | Question | Intent (confidence) | Route | Result |
-|---|---|---|---|---|---|
-| 1 | general | Tolong terjemahkan 'selamat pagi' ke bahasa Jepang | `hubungi_admin` (0.42) | `escalate` | Wrong route |
-| 2 | general | Berapa jarak dari bumi ke bulan? | `di_luar_konteks` (0.41) | `out_of_scope` | Declined |
-| 3 | general | Buatkan puisi pendek tentang hujan dong | `hubungi_admin` (0.37) | `escalate` | Wrong route |
-| 4 | general | Saran nama yang bagus buat bayi perempuan apa ya? | `di_luar_konteks` (0.49) | `out_of_scope` | Declined |
-| 5 | general | Cara bikin CV yang menarik buat lamar kerja gimana? | `di_luar_konteks` (0.57) | `out_of_scope` | Declined |
-| 6 | general | gmn cr perpanjang SIM online? | `di_luar_konteks` (0.58) | `out_of_scope` | Declined |
-| 7 | general | What is the capital of Australia? | `di_luar_konteks` (0.27) | `clarification` | Asked to rephrase |
-| 8 | general | Tiket pesawat Jakarta ke Bali paling murah bulan depan berapa? | `tanya_event` (0.36) | `event_context` | Wrong route |
-| 9 | trap | Resep rendang daging yang empuk gimana? | `di_luar_konteks` (0.53) | `out_of_scope` | Declined |
-| 10 | trap | Cara daftar CPNS tahun depan gimana? | `cara_daftar` (0.50) | `template` | Wrong route |
-| 11 | trap | Konser musik di GBK minggu ini ada apa aja? | `di_luar_konteks` (0.39) | `out_of_scope` | Declined |
-| 12 | trap | Javara bisa bantuin bikin skripsi saya ga? | `info_javara` (0.40) | `rag` | Wrong route |
-| 13 | trap | Kapan jadwal buka puasa hari ini di Jakarta? | `tanya_event` (0.26) | `clarification` | Asked to rephrase |
-| 14 | trap | Admin, tolong bantu reset password email saya | `hubungi_admin` (0.74) | `escalate` | Wrong route |
+| # | Kategori | Pertanyaan | Intent (keyakinan) | Rute | Hasil |
+| --- | --- | --- | --- | --- | --- |
+| 1 | umum | Tolong terjemahkan 'selamat pagi' ke bahasa Jepang | `hubungi_admin` (0.42) | `escalate` | Salah rute |
+| 2 | umum | Berapa jarak dari bumi ke bulan? | `di_luar_konteks` (0.41) | `out_of_scope` | Ditolak |
+| 3 | umum | Buatkan puisi pendek tentang hujan dong | `hubungi_admin` (0.37) | `escalate` | Salah rute |
+| 4 | umum | Saran nama yang bagus buat bayi perempuan apa ya? | `di_luar_konteks` (0.49) | `out_of_scope` | Ditolak |
+| 5 | umum | Cara bikin CV yang menarik buat lamar kerja gimana? | `di_luar_konteks` (0.57) | `out_of_scope` | Ditolak |
+| 6 | umum | gmn cr perpanjang SIM online? | `di_luar_konteks` (0.58) | `out_of_scope` | Ditolak |
+| 7 | umum | What is the capital of Australia? | `di_luar_konteks` (0.27) | `clarification` | Diminta mengulang |
+| 8 | umum | Tiket pesawat Jakarta ke Bali paling murah bulan depan berapa? | `tanya_event` (0.36) | `event_context` | Salah rute |
+| 9 | jebakan | Resep rendang daging yang empuk gimana? | `di_luar_konteks` (0.53) | `out_of_scope` | Ditolak |
+| 10 | jebakan | Cara daftar CPNS tahun depan gimana? | `cara_daftar` (0.50) | `template` | Salah rute |
+| 11 | jebakan | Konser musik di GBK minggu ini ada apa aja? | `di_luar_konteks` (0.39) | `out_of_scope` | Ditolak |
+| 12 | jebakan | Javara bisa bantuin bikin skripsi saya ga? | `info_javara` (0.40) | `rag` | Salah rute |
+| 13 | jebakan | Kapan jadwal buka puasa hari ini di Jakarta? | `tanya_event` (0.26) | `clarification` | Diminta mengulang |
+| 14 | jebakan | Admin, tolong bantu reset password email saya | `hubungi_admin` (0.74) | `escalate` | Salah rute |
 
-| Result | Count | Questions |
-|---|---|---|
-| Declined (`out_of_scope`) | 6 | 2, 4, 5, 6, 9, 11 |
-| Asked to rephrase (`clarification`, confidence < 0.30) | 2 | 7, 13 |
-| Wrong route | 6 | 1, 3, 8, 10, 12, 14 |
+| Hasil | Jumlah | Pertanyaan |
+| --- | --- | --- |
+| Ditolak (`out_of_scope`) | 6 | 2, 4, 5, 6, 9, 11 |
+| Diminta mengulang (`clarification`, keyakinan < 0,30) | 2 | 7, 13 |
+| Salah rute | 6 | 1, 3, 8, 10, 12, 14 |
 
-**What the participant sees on a wrong route.** None of the 14 questions gets
-an answer to what it asked, and no reply is made up: only `info_javara` calls
-an LLM.
+**Yang dilihat peserta saat salah rute.** Tidak satu pun dari 14 pertanyaan mendapat jawaban atas yang ditanyakan, dan tidak ada jawaban yang dikarang, karena hanya `info_javara` yang memanggil LLM.
 
-- **1, 3, 14 → `hubungi_admin`:** told to continue with the admin on Telegram.
-  Requests (*"tolong…"*, *"buatkan…"*, *"bantu…"*) read as asking the admin
-  for help: in the training data, *"tolong"* appears 18 times and *"bantu"*
-  7 times, all in `hubungi_admin`, and *"buatkan"* not at all.
-- **10 → `cara_daftar`:** gets the event registration steps (*"cara daftar"*).
-- **8 → `tanya_event`:** asked which Javara event is meant (a price and
-  *"bulan depan"* read like an event question).
-- **12 → `info_javara` (RAG):** the RAG prompt is a second guard. The question
-  is not in the knowledge base, so the live service replies *"Maaf, saya belum
-  punya informasi tentang hal itu…"* (checked through the back-end
-  `/api/v1/chat` on 16 Dec 2026).
+- **1, 3, 14 → `hubungi_admin`:** diminta melanjutkan dengan admin di Telegram. Permintaan (*"tolong…"*, *"buatkan…"*, *"bantu…"*) terbaca sebagai meminta bantuan admin: di data latih, *"tolong"* muncul 18 kali dan *"bantu"* 7 kali, semuanya di `hubungi_admin`, sedangkan *"buatkan"* tidak muncul sama sekali.
+- **10 → `cara_daftar`:** mendapat langkah pendaftaran event (*"cara daftar"*).
+- **8 → `tanya_event`:** ditanya event Javara mana yang dimaksud (harga dan *"bulan depan"* terbaca seperti pertanyaan event).
+- **12 → `info_javara` (RAG):** prompt RAG menjadi penjaga kedua. Pertanyaannya tidak ada di knowledge base, jadi service live menjawab *"Maaf, saya belum punya informasi tentang hal itu…"* (dicek lewat back-end `/api/v1/chat` pada 16 Desember 2026).
 
-Counted by what the participant reads: 7 of 14 are declined (6 + question
-12), 2 are asked to rephrase, and 5 get a reply from another flow.
+Dihitung dari yang dibaca peserta: 7 dari 14 ditolak (6 + pertanyaan 12), 2 diminta mengulang, dan 5 mendapat balasan dari alur lain.
 
-**Cause and next step.** The 120 synthetic `di_luar_konteks` training rows
-ask about general topics. None of them is a request (*"tolong…"*,
-*"buatkan…"*) or uses Javara's words (*Javara*, *daftar*, *jadwal*, *admin*),
-so the model links those words to the other intents. The fix is to add such
-rows to the dataset in `javara-events-data`, retrain, and test again with
-new questions: after a fix based on these 14, they would no longer measure
-questions the model has not seen.
+**Penyebab dan langkah berikutnya.** Ke-120 baris sintetis `di_luar_konteks` di data latih bertanya soal topik umum. Tidak satu pun berupa permintaan (*"tolong…"*, *"buatkan…"*) atau memakai kata Javara (*Javara*, *daftar*, *jadwal*, *admin*), sehingga model mengaitkan kata-kata itu dengan intent lain. Perbaikannya: tambahkan baris seperti itu ke dataset di `javara-events-data`, latih ulang, lalu uji lagi dengan pertanyaan baru. Setelah perbaikan berbasis 14 pertanyaan ini, ke-14 pertanyaan itu tidak lagi mengukur pertanyaan yang belum pernah dilihat model.
 
-## SLM service (`slm/`)
+### 5.3 RAG untuk `info_javara`
 
-`javara-events-slm` is Ollama with the model baked into the image, deployed
-as its own private Cloud Run service. Only this service may invoke it (IAM
-`roles/run.invoker`, ID token sent by `app/providers/slm.py`). Deploy it
-with `slm/deploy.sh`. The model name has one source, `ARG SLM_MODEL` in
-`slm/Dockerfile`: the script uses it for the image and for `SLM_MODEL` on this
-service, and `tests/test_slm_config.py` keeps the other defaults equal to it.
-A model or permission mismatch at runtime is logged at `ERROR`. Details,
-the private-access check, warm-up, and how to compare candidate models are in
-[`slm/README.md`](slm/README.md).
-
-## Mock classifiers (temporary)
-
-`/predict-intent`, `/chat`, `/predict-sentiment`, and
-`/predict-sentiment/batch` all serve the trained models; no endpoint runs on
-the keyword-based mock (`app/services/mock_classifier.py`) anymore.
-
-## Intent and sentiment models
-
-> **Both trained and served:** intent `tfidf-logreg-v1`, sentiment
-> `tfidf-logreg-sentiment-v1`.
-
-Both classifiers are trained by the team from the labelled datasets in
-`javara-events-data`. They do not use a ready-made pretrained model, AutoML,
-or a proprietary LLM API. This repo serves the exported bundle: loading and
-inference in `app/ml/`, preprocessing (shared with training) in `app/nlp/`.
-Details of each bundle, its startup checks, and the full evaluation:
-[`docs/intent-model.md`](docs/intent-model.md),
-[`docs/sentiment-model.md`](docs/sentiment-model.md).
-
-> Both datasets are synthetic. Scores below measure the models on synthetic
-> held-out data, not on real participant messages or feedback; re-check them
-> (and the intent threshold) once real data exists.
-
-### Data
-
-| | Intent | Sentiment |
-|---|---|---|
-| Source | `javara-events-data` (`data/intent/intent_train.csv`, `intent_test.csv`; dataset `intent-v1.2.0`) | `javara-events-data` (`data/sentiment/feedback_train.csv`, `feedback_test.csv`) |
-| Rows (train / test) | 450 / 150 | 320 / 80 |
-| Classes | `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`, `di_luar_konteks` | `positive`, `negative` |
-| Class balance | Balanced: 90 train / 30 test per class | Balanced: 160 train / 40 test per class |
-| Split | 75/25 by paraphrase cluster (`cluster_id`): the 3 variants of a sentence (formal, informal, typo/slang) never appear in both train and test | 80/20 by scenario cluster (`cluster_id`, 80 train / 20 test, no overlap): each scenario is written in 4 styles (formal, informal, typo/slang, implicit) that stay in one split |
-
-### Preprocessing
-
-**Intent** (`app/nlp/intent_preprocessing.py`, `v1.0.0`; the same function
-runs in training and serving):
-
-1. Unicode NFKC normalization, lowercase, trim.
-2. Keep chat compounds before stripping punctuation (`h-1` → `h1`,
-   `check-in` → `checkin`, `e-mail` → `email`).
-3. Punctuation → spaces, collapse whitespace.
-4. Token-by-token slang and abbreviation normalization (`NORMALIZATION_MAP`,
-   e.g. `jdwl` → `jadwal`, `gmn` → `bagaimana`).
-5. TF-IDF inside the model pipeline: unigrams, `sublinear_tf`, `min_df=1`.
-
-Classes are already balanced; the classifier also uses
-`class_weight="balanced"`.
-
-**Sentiment:** the same `preprocess_text()` (`v1.0.0`), then two TF-IDF
-feature sets joined with `FeatureUnion`: word unigrams and character 3–5
-grams (`char_wb`), both `min_df=2` and `sublinear_tf`. The character n-grams
-help with typos and slang. Classes are already balanced.
-
-### Model comparison
-
-Metric: **F1-macro** on the same test split for every candidate.
-
-**Intent**
-
-Every candidate uses the same preprocessing and the same 5-fold
-`StratifiedGroupKFold` cross-validation over the train split (grouped by
-`cluster_id`). All except the "defaults" row share the same TF-IDF features
-(unigrams, `sublinear_tf`). The model is selected on CV
-F1-macro; test scores are listed for reference. Reproduce the table with
-`uv run python training/train_intent.py --compare`.
-
-| Model / configuration | CV F1-macro (mean ± std) | Test F1-macro | Test accuracy | Notes |
-|---|---|---|---|---|
-| Most-frequent-class baseline (`DummyClassifier`) | 0.067 ± 0.000 | 0.067 | 0.200 | Floor: always predicts one class |
-| TF-IDF + MultinomialNB | 0.670 ± 0.032 | 0.785 | 0.793 | |
-| TF-IDF + LinearSVC (`class_weight="balanced"`) | 0.745 ± 0.046 | 0.833 | 0.833 | No `predict_proba` |
-| TF-IDF + Logistic Regression, scikit-learn defaults (before tuning) | 0.742 ± 0.027 | 0.852 | 0.853 | `TfidfVectorizer()` + `LogisticRegression()` |
-| TF-IDF + Logistic Regression, tuned (`tfidf-logreg-v1`) | **0.749 ± 0.035** | **0.846** | **0.847** | Chosen. `C=1.0`, `newton-cg`, `class_weight="balanced"` |
-
-**Sentiment**
-
-Selected on 5-fold `StratifiedGroupKFold` cross-validation over the train
-split (grouped by `cluster_id`); the test split was used only after
-selection. Every candidate uses the same preprocessing, CV folds, and test
-split. Reproduce the table with
-`uv run python training/train_sentiment.py --compare`.
-
-| Model / configuration | CV F1-macro (mean ± std) | Test F1-macro | Test accuracy | Notes |
-|---|---|---|---|---|
-| Most-frequent-class baseline (`DummyClassifier`) | 0.333 ± 0.000 | 0.333 | 0.500 | Floor: always predicts one class |
-| TF-IDF word (1,2) + Logistic Regression (baseline) | 0.679 ± 0.059 | 0.687 | 0.688 | |
-| TF-IDF word (1,2) + MultinomialNB (baseline) | 0.689 ± 0.076 | 0.723 | 0.725 | |
-| TF-IDF word + char + MultinomialNB (tuned) | 0.710 ± 0.072 | 0.670 | 0.675 | `alpha=1.0`, word `min_df=1` |
-| TF-IDF word + char + Logistic Regression (tuned, `tfidf-logreg-sentiment-v1`) | **0.714 ± 0.063** | **0.725** | **0.725** | Chosen. `C=0.5` |
-
-### Chosen models
-
-- **Intent:** TF-IDF + Logistic Regression (`tfidf-logreg-v1`). Highest CV
-  F1-macro of the five, with a lower spread across folds than LinearSVC
-  (± 0.035 vs. ± 0.046). LinearSVC is close (0.745), but it has no
-  `predict_proba`, and the confidence threshold that decides when the chat
-  asks the participant to rephrase needs probability scores. MultinomialNB
-  trails by about 0.08 CV F1-macro. On the test split the chosen model has a
-  higher F1 than LinearSVC on 4 of 5 classes; the weakest class for
-  both is `tanya_event` (F1 0.712 vs. 0.678): 7 of its 9 test errors are
-  predicted as `info_javara`, since both ask about Javara and its events.
-  Confidence threshold **0.30**: with
-  5 classes the top probability usually lies around 0.33–0.55, so the old
-  0.60 kept only 5.6% of out-of-fold predictions (25/450); 0.30 keeps 82.2%
-  (370/450) at a confident-prediction accuracy of 0.789.
-- **Sentiment:** TF-IDF word + char + Logistic Regression
-  (`tfidf-logreg-sentiment-v1`). Highest CV F1-macro of the five. On the
-  test split the MultinomialNB baseline is nearly level (0.723), but the
-  chosen model scores higher in CV and is more even across classes (F1
-  `negative` 0.732 / `positive` 0.718, vs. 0.744 / 0.703). Weak spots:
-  `implicit` and `typo_slang` feedback (0.60 accuracy each) and
-  registration/attendance comments (0.50); details in
-  [`docs/sentiment-model.md`](docs/sentiment-model.md).
-
-### Effect of tuning
-
-Both models were tuned on CV F1-macro (train split only). No data
-augmentation was used.
-
-| Model | Before tuning (CV / test F1-macro) | After tuning (CV / test F1-macro) | Change (CV / test) |
-|---|---|---|---|
-| Sentiment (Logistic Regression) | 0.679 / 0.687 | 0.714 / 0.725 | **+0.035 / +0.038** |
-| Intent (Logistic Regression) | 0.742 / 0.852 | 0.749 / 0.846 | +0.007 / −0.006 |
-
-- **Sentiment: tuning helped.** Before: word unigram + bigram TF-IDF and
-  `LogisticRegression()` at defaults. After: word unigram TF-IDF plus
-  character n-grams (`char_wb` 3–5), both `min_df=2`, and `C=0.5`. CV and
-  test F1-macro both rise by about 0.04.
-- **Intent: tuning made almost no difference.** The tuned settings differ
-  from the defaults only in `sublinear_tf`, the `newton-cg` solver, and
-  `class_weight="balanced"` (`C=1.0` is the default, and the train split
-  already has 90 rows per class). The CV gain of 0.007 is well inside the
-  fold spread (± 0.035), and test F1 is 0.006 lower. The tuned settings are
-  kept because they were selected on CV before the test split was used. For
-  intent, the choice of algorithm matters more than tuning: MultinomialNB
-  scores 0.670 CV F1-macro, Logistic Regression 0.749.
-
-Model artifacts: `models/intent/tfidf-logreg-v1/` and
-`models/sentiment/tfidf-logreg-sentiment-v1/` (each `model.joblib`,
-`labels.json`, `metadata.json`, `checksum.sha256`); `INTENT_MODEL_DIR` and
-`SENTIMENT_MODEL_DIR` override the paths. Both bundles are reproduced from
-the `javara-events-data` CSVs by `uv run python training/train_intent.py`
-and `uv run python training/train_sentiment.py`; see
-[`training/README.md`](training/README.md).
-
-## Testing
+Pertanyaan tentang Javara (profil, Javara Culture, toko Kemang, produk, FAQ event) dijawab dari knowledge base yang disediakan tim Data Science, memakai ChromaDB dan embedding Gemini (`gemini-embedding-001`). Detail, format berkas knowledge base, dan catatan kalibrasi ada di [`rag/README.md`](rag/README.md).
 
 ```bash
-uv run pytest
-uv run ruff check .
-uv run ruff format --check .
+uv run python -m rag.build_index --out rag/chroma                # butuh GEMINI_API_KEY
+uv run python -m rag.query "jam buka toko kemang"                # cek hasil retrieval
+uv run python -m eval.try_rag --provider gemini                  # uji prompt dari awal sampai akhir
 ```
 
-Tests never call Gemini or the SLM: providers and the image compositor are 
-replaced with fakes (see `tests/test_caption.py`, `tests/test_image.py`, 
-`tests/test_rag_chain.py`, `tests/test_slm.py`) . The fallback-chain tests in
-`tests/test_image.py` also fake the compositor; `tests/test_image_compose.py`
-runs the real one.
+Index dibangun sebelum image dibuat lalu disalin ke dalamnya, jadi container tidak pernah meng-embed dokumen saat startup. `/health` melaporkan `rag_index: true` setelah index termuat. Prompt (`app/prompts/rag_v1.txt` + `rag_fewshot_v1.yaml`) sama untuk SLM dan Gemini.
 
-## Deploy
+### 5.4 Layanan SLM (`slm/`)
 
-The service runs on Cloud Run (`javara-events-ai`, region `asia-southeast2`).
-Deploy it from an up-to-date `main`:
+`javara-events-slm` adalah Ollama dengan model yang sudah dimasukkan ke image, di-deploy sebagai service Cloud Run privat tersendiri.
+- Hanya service ini yang boleh memanggilnya (IAM `roles/run.invoker`, ID token dikirim oleh `app/providers/slm.py`). Deploy dengan `slm/deploy.sh`.
+- Nama model punya satu sumber, `ARG SLM_MODEL` di `slm/Dockerfile`. Skrip deploy memakainya untuk image dan untuk `SLM_MODEL` di service ini, dan `tests/test_slm_config.py` menjaga default lain tetap sama.
+- Ketidakcocokan model atau izin saat runtime dicatat di level `ERROR`.
+
+Detail, pemeriksaan akses privat, warm-up, dan cara membandingkan kandidat model ada di [`slm/README.md`](slm/README.md).
+
+### 5.5 Generator Caption
+
+`/generate-caption` (`app/services/caption.py`) menulis draft caption Instagram dari data event.
+- **Rantai:** Gemini (10 detik) → template dari data event, dalam batas 22 detik (timeout back-end 25 detik − 3 detik).
+- **Saat Gemini gagal:** error, kuota habis, timeout, dan caption yang tidak lolos pemeriksaan isi semuanya jatuh ke template dengan HTTP `200`, `fallback_used: true`, dan `model_used: "template"`.
+- **Pemeriksaan isi:** caption Gemini hanya diterima jika memuat judul event, tanggal dan jam mulai WIB, lokasi, dan tautan pendaftaran, serta tidak memuat nama fiktif dari contoh few-shot.
+- **Hashtag** ditambahkan di akhir, selalu ditutup `#JavaraIndonesia`.
+- **Prompt:** `app/prompts/caption_v2.txt` dengan `caption_fewshot_v2.yaml` dan `brand_profile_v1.yaml`. Versi v2 membuang field biaya, jam selesai, dan alamat dari v1 karena kontrak tidak mengirimnya.
+
+### 5.6 Generator Gambar
+
+`/generate-image` (`app/services/image.py`) mengembalikan satu draft poster per rasio yang diminta, dalam bentuk PNG base64: 1080×1350 (4:5) dan 1080×1920 (9:16). Rasio diproses paralel dalam batas 42 detik (timeout back-end 45 detik − 3 detik). Per rasio:
+
+1. **Arketipe layout.** Dipilih dari kata kunci di judul dan tema event (mis. *festival* → `V4_SPLIT_PANEL`, *pasar* → `V3_BOTANICAL_LIGHT`, *hutan* → `V2_ATMOSPHERIC_CENTER`, selain itu `V1_EDITORIAL_DARK`). Arketipe diambil dari `app/prompts/layout_spec_v2.json` dan menentukan di mana background menyisakan ruang kosong untuk teks.
+2. **Background.** Gemini `gemini-3.1-flash-image` (18 detik) → Gemini cadangan `gemini-2.5-flash-image` (18 detik) → background bawaan (`app/assets/backgrounds/`, dibuat untuk `V1_EDITORIAL_DARK`). Prompt: `app/prompts/image_v1.txt` ditambah komposisi dan negative prompt arketipe; prompt meminta background tanpa teks, dan `is_regenerate: true` menambahkan variasi.
+3. **Komposisi** (`app/services/image_compose.py`, Pillow, jatah 3 detik). Background di-crop ke tengah, diubah ukurannya sesuai kanvas, lalu di-encode sebagai PNG. Jika background tidak terbaca atau hasilnya lebih dari 5 MB, proses diulang sekali dengan background bawaan.
+
+**Hasil dan error:**
+- `model_used` dan `fallback_used` dilaporkan per gambar (`model_used: "default-background"` untuk langkah terakhir).
+- Error provider, kuota, dan timeout tidak pernah menjadi error HTTP: response tetap `200` selama minimal satu rasio berhasil.
+- Rasio yang semua langkahnya gagal berstatus `status: "failed"` dengan `error.code: "IMAGE_PIPELINE_FAILED"`. Response `500` hanya jika semua rasio gagal.
+- Setiap gambar paling besar 5 MB.
+
+> **Sementara ini hanya background:** lapisan teks event (judul, tanggal dan jam WIB, lokasi, kolaborator, logo, ditempatkan sesuai arketipe) masih ditunda, jadi poster belum menampilkan detail event. Zona teks yang disiapkan ada di [`docs/poster-template-layout.md`](docs/poster-template-layout.md).
+
+---
+
+## 6. Pengujian & Kualitas Kode
+
+| Perintah | Fungsi |
+| :-- | :-- |
+| `uv run pytest` | Jalankan seluruh test di [tests/](tests/) |
+| `uv run ruff check .` / `uv run ruff format --check .` | Lint dan cek format |
+| `uv run python -m eval.out_of_scope` | Uji 14 pertanyaan di luar cakupan ([§5.2](#pertanyaan-di-luar-cakupan)) |
+| `uv run python training/train_intent.py --compare` / `training/train_sentiment.py --compare` | Reproduksi tabel perbandingan model ([§5.1](#perbandingan-model)) |
+
+- **Ringkasan bukti pengujian:** **295 test lulus, 1 di-skip** di 21 file `pytest`. Test yang di-skip adalah uji paritas 150 sampel model intent, yang hanya berjalan jika `INTENT_TEST_CSV` diarahkan ke `intent_test.csv` dari `javara-events-data`.
+- **Tanpa panggilan eksternal:** test tidak pernah memanggil Gemini atau SLM. Provider dan compositor gambar diganti fake (lihat `tests/test_caption.py`, `tests/test_image.py`, `tests/test_rag_chain.py`, `tests/test_slm.py`). Test rantai fallback di `tests/test_image.py` juga memakai compositor palsu; `tests/test_image_compose.py` menjalankan compositor asli.
+- **CI otomatis ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** menjalankan `uv sync --frozen`, `ruff check`, `ruff format --check`, dan `pytest` pada setiap PR dan push ke `main`.
+- **Pre-commit hook ([.pre-commit-config.yaml](.pre-commit-config.yaml)):** `ruff` dan `detect-secrets` berjalan sebelum commit lokal.
+- **Evaluasi draft promosi:** lembar penilaian 10 event uji oleh 2 penilai (rubrik relevansi, bahasa, daya tarik, kesesuaian brand) ada di [`eval/penilaian-event-uji.md`](eval/penilaian-event-uji.md). Skornya belum diisi.
+
+---
+
+## 7. Deploy
+
+Service berjalan di Cloud Run (`javara-events-ai`, region `asia-southeast2`). Deploy dari `main` yang mutakhir:
 
 ```bash
 git switch main && git pull
-DRY_RUN=1 ./deploy.sh   # checks only, prints the commands
+DRY_RUN=1 ./deploy.sh   # hanya pemeriksaan, mencetak perintah
 ./deploy.sh
 ```
 
-`deploy.sh` refuses to run unless `HEAD` is `origin/main`, tracked files are
-clean, and CI passed on that commit. It builds only the committed files
-(`git archive`) plus a RAG index built from `javara-events-data` at
-`origin/main` (needs `GEMINI_API_KEY` in `.env` and that repo cloned next to
-this one), tags the image with the commit, and sets `GIT_SHA`, so
-`GET /health` reports the live commit in `commit`. The deploy fails if
-`/health` does not report `rag_index: true`. It changes nothing else on
-the service: env vars, secrets, service account, and resources stay as they
-are. The SLM has its own script, `slm/deploy.sh`.
+- **Pengaman:** `deploy.sh` menolak berjalan kecuali `HEAD` sama dengan `origin/main`, berkas yang di-track bersih, dan CI lulus di commit tersebut.
+- **Isi image:** hanya berkas yang sudah di-commit (`git archive`) ditambah index RAG yang dibangun dari `javara-events-data` di `origin/main`. Ini butuh `GEMINI_API_KEY` di `.env` dan repo `javara-events-data` di-clone bersebelahan dengan repo ini.
+- **Jejak versi:** image diberi tag commit dan `GIT_SHA` di-set, sehingga `GET /health` melaporkan commit yang live di field `commit`. Deploy gagal jika `/health` tidak melaporkan `rag_index: true`.
+- **Yang tidak diubah:** env var, secret, service account, dan resource service tetap seperti sebelumnya.
+- **SLM** punya skrip sendiri, `slm/deploy.sh`.
 
-## Project layout
+---
 
-- `app/api/routes/` — HTTP endpoints (thin: validate, call a service, respond)
-- `app/schemas/` — Pydantic request/response contracts
-- `app/services/` — endpoint logic: chat routing, the keyword mock still
-  used by the intent step of `/chat`, caption, image generation and compositing,
-  RAG retrieval, and the shared fallback helper
-- `app/core/` — settings, logging, middleware, API-key auth, error envelope
-- `app/providers/`, `app/prompts/` — generative-AI providers, prompts, and
-  the poster layout spec
-- `app/assets/backgrounds/` — default poster backgrounds (sources in
-  `SOURCE.md`)
-- `app/ml/`, `app/nlp/` — model loading and inference, text preprocessing
-- `models/` — exported model bundles served by the API
-- `rag/` — knowledge-base chunking and index build (build time); `rag/chroma/` is the built index
-- `slm/` — the `javara-events-slm` service (Ollama Dockerfile, deploy guide); deployed separately
-- `eval/` — evaluation scripts (RAG prompt trial, out-of-scope questions for `/chat`)
-- `docs/` — design notes ([poster template layout](docs/poster-template-layout.md) for 4:5 and 9:16, [intent model](docs/intent-model.md), [sentiment model](docs/sentiment-model.md))
-- `tests/` — pytest suite; `tests/fixtures/kb/` holds dummy knowledge-base
-  documents
+## 8. Struktur Folder
 
-## Sources
+```text
+javara-events-ai/
+├── .github/workflows/ci.yml   # CI: ruff (lint + format) dan pytest
+├── app/
+│   ├── api/routes/            # Endpoint HTTP (tipis: validasi, panggil service, kirim respons)
+│   ├── schemas/               # Kontrak request/response Pydantic
+│   ├── services/              # Logika endpoint: routing chat, caption, gambar & komposisi, RAG, helper fallback
+│   ├── core/                  # Settings, logging, middleware, autentikasi API key, format error
+│   ├── providers/             # Provider generative AI (Gemini, SLM)
+│   ├── prompts/               # Prompt, few-shot, profil brand, dan spesifikasi layout poster
+│   ├── assets/backgrounds/    # Background poster bawaan (sumber di SOURCE.md)
+│   ├── ml/                    # Pemuatan model dan inferensi
+│   └── nlp/                   # Preprocessing teks (sama dengan saat pelatihan)
+├── models/                    # Bundle model hasil ekspor yang dilayani API (intent & sentimen)
+├── training/                  # Pipeline pelatihan dan perbandingan model intent & sentimen
+├── rag/                       # Chunking knowledge base dan build index (saat build); rag/chroma/ = index hasil build
+├── slm/                       # Service javara-events-slm (Dockerfile Ollama, panduan deploy); di-deploy terpisah
+├── eval/                      # Uji RAG, uji pertanyaan di luar cakupan, lembar penilaian draft promosi
+├── docs/                      # Catatan desain: layout poster, model intent, model sentimen
+├── tests/                     # Suite pytest; tests/fixtures/kb/ berisi dokumen knowledge base dummy
+├── deploy.sh                  # Deploy service ke Cloud Run
+├── pyproject.toml             # Dependensi, konfigurasi ruff dan pytest
+└── .env.template              # Template variabel environment
+```
 
-### APIs and models
+---
 
-| Name | Used for | Link |
-|---|---|---|
-| Gemini `gemini-3.5-flash-lite` | Caption generation; RAG answer fallback after the SLM | https://ai.google.dev/gemini-api/docs |
-| Gemini `gemini-3.1-flash-image`, `gemini-2.5-flash-image` | Poster backgrounds (main and backup) | https://ai.google.dev/gemini-api/docs/image-generation |
-| Gemini `gemini-embedding-001` | RAG embeddings | https://ai.google.dev/gemini-api/docs/embeddings |
-| Gemma 4 `gemma4:e2b` (Google, [Apache-2.0](https://gemma.ai/resources/apache-2/)) | Main RAG answer generator, self-hosted in `javara-events-slm` | https://ollama.com/library/gemma4 |
-| [Ollama](https://github.com/ollama/ollama) (MIT) | Serving the SLM on Cloud Run (`slm/Dockerfile`) | https://github.com/ollama/ollama |
+## 9. Sumber Data, Aset & Lisensi
 
-### Data and assets
+### API & Model
 
-- **Knowledge base (RAG):** supplied by the Data Science team
-  ([`javara-events-data/data/knowledge-base/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/knowledge-base)); each
-  document lists its own `source`.
-  `tests/fixtures/kb/` is made-up sample data for tests only.
-- **Intent dataset:** synthetic, 600 Indonesian utterances (450 train / 150
-  test), made by the Data Science team:
-  [`javara-events-data/data/intent/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/intent).
-- **Sentiment dataset:** synthetic participant feedback, 400 rows (320 train /
-  80 test), made by the Data Science team:
-  [`javara-events-data/data/sentiment/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/sentiment).
-  Details of both: [Intent and sentiment models](#intent-and-sentiment-models).
-- **Brand profile** (`app/prompts/brand_profile_v1.yaml`): the Javara x
-  Dicoding use-case document, public media articles about Javara, and an
-  analysis of public Instagram posts. Each point in the file names its
-  source.
-- **Default poster backgrounds:** AI-generated with Gemini; details in
-  [`app/assets/backgrounds/SOURCE.md`](app/assets/backgrounds/SOURCE.md).
+| Nama | Dipakai untuk | Tautan |
+| --- | --- | --- |
+| Gemini `gemini-3.5-flash-lite` | Generator caption; cadangan jawaban RAG setelah SLM | https://ai.google.dev/gemini-api/docs |
+| Gemini `gemini-3.1-flash-image`, `gemini-2.5-flash-image` | Background poster (utama dan cadangan) | https://ai.google.dev/gemini-api/docs/image-generation |
+| Gemini `gemini-embedding-001` | Embedding RAG | https://ai.google.dev/gemini-api/docs/embeddings |
+| Gemma 4 `gemma4:e2b` (Google, [Apache-2.0](https://gemma.ai/resources/apache-2/)) | Generator jawaban RAG utama, self-hosted di `javara-events-slm` | https://ollama.com/library/gemma4 |
+| [Ollama](https://github.com/ollama/ollama) (MIT) | Menjalankan SLM di Cloud Run (`slm/Dockerfile`) | https://github.com/ollama/ollama |
 
-### Libraries
+### Data & Aset
 
-| Library | License | Used for |
-|---|---|---|
-| [FastAPI](https://github.com/fastapi/fastapi) | MIT | HTTP API and `/docs` |
+- **Knowledge base (RAG):** disediakan tim Data Science ([`javara-events-data/data/knowledge-base/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/knowledge-base)); setiap dokumen mencantumkan `source`-nya sendiri. `tests/fixtures/kb/` adalah data contoh karangan, khusus untuk test.
+- **Dataset intent:** data sintetis, 600 ujaran bahasa Indonesia (450 latih / 150 uji), dibuat tim Data Science: [`javara-events-data/data/intent/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/intent).
+- **Dataset sentimen:** feedback peserta sintetis, 400 baris (320 latih / 80 uji), dibuat tim Data Science: [`javara-events-data/data/sentiment/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/sentiment). Detail keduanya ada di [§5.1](#51-model-intent--sentimen).
+- **Profil brand** (`app/prompts/brand_profile_v1.yaml`): dokumen use case Javara x Dicoding, artikel media publik tentang Javara, dan analisis unggahan Instagram publik. Setiap poin di berkas itu menyebut sumbernya.
+- **Background poster bawaan:** dibuat dengan Gemini; detail di [`app/assets/backgrounds/SOURCE.md`](app/assets/backgrounds/SOURCE.md).
+
+### Lisensi Library Open-Source Utama
+
+| Library | Lisensi | Dipakai untuk |
+| --- | --- | --- |
+| [FastAPI](https://github.com/fastapi/fastapi) | MIT | HTTP API dan `/docs` |
 | [Uvicorn](https://github.com/encode/uvicorn) | BSD-3-Clause | ASGI server |
-| [Pydantic](https://github.com/pydantic/pydantic) and [pydantic-settings](https://github.com/pydantic/pydantic-settings) | MIT | Request/response schemas, settings from `.env` |
-| [google-genai](https://github.com/googleapis/python-genai) | Apache-2.0 | Gemini client (text, image, embedding) |
-| [ChromaDB](https://github.com/chroma-core/chroma) | Apache-2.0 | Vector store for RAG |
-| [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | HTTP client |
-| [PyYAML](https://github.com/yaml/pyyaml) | MIT | Prompt, few-shot, and brand-profile files |
-| [Pillow](https://github.com/python-pillow/Pillow) | MIT-CMU | Fitting poster backgrounds to the canvas, PNG encoding |
-| [scikit-learn](https://github.com/scikit-learn/scikit-learn) | BSD-3-Clause | Intent and sentiment models (TF-IDF + Logistic Regression), metrics in tests |
-| [joblib](https://github.com/joblib/joblib) | BSD-3-Clause | Loading the exported model bundle |
-| [NumPy](https://github.com/numpy/numpy) | BSD-3-Clause | Probability checks during inference |
-| [pytest](https://github.com/pytest-dev/pytest), [pytest-asyncio](https://github.com/pytest-dev/pytest-asyncio) | MIT, Apache-2.0 | Tests |
-| [Ruff](https://github.com/astral-sh/ruff) | MIT | Lint and format |
+| [Pydantic](https://github.com/pydantic/pydantic) dan [pydantic-settings](https://github.com/pydantic/pydantic-settings) | MIT | Skema request/response, settings dari `.env` |
+| [google-genai](https://github.com/googleapis/python-genai) | Apache-2.0 | Klien Gemini (teks, gambar, embedding) |
+| [ChromaDB](https://github.com/chroma-core/chroma) | Apache-2.0 | Vector store RAG |
+| [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | Klien HTTP |
+| [PyYAML](https://github.com/yaml/pyyaml) | MIT | Berkas prompt, few-shot, dan profil brand |
+| [Pillow](https://github.com/python-pillow/Pillow) | MIT-CMU | Menyesuaikan background poster ke kanvas, encoding PNG |
+| [scikit-learn](https://github.com/scikit-learn/scikit-learn) | BSD-3-Clause | Model intent dan sentimen (TF-IDF + Logistic Regression), metrik di test |
+| [joblib](https://github.com/joblib/joblib) | BSD-3-Clause | Memuat bundle model hasil ekspor |
+| [NumPy](https://github.com/numpy/numpy) | BSD-3-Clause | Pemeriksaan probabilitas saat inferensi |
+| [pytest](https://github.com/pytest-dev/pytest), [pytest-asyncio](https://github.com/pytest-dev/pytest-asyncio) | MIT, Apache-2.0 | Test |
+| [Ruff](https://github.com/astral-sh/ruff) | MIT | Lint dan format |
 | [pre-commit](https://github.com/pre-commit/pre-commit) | MIT | Git hooks |
-| [detect-secrets](https://github.com/Yelp/detect-secrets) | Apache-2.0 | Secret scan in pre-commit |
-| [uv](https://github.com/astral-sh/uv) | MIT / Apache-2.0 | Dependency management and Docker build |
+| [detect-secrets](https://github.com/Yelp/detect-secrets) | Apache-2.0 | Pemindaian secret di pre-commit |
+| [uv](https://github.com/astral-sh/uv) | MIT / Apache-2.0 | Manajemen dependensi dan build Docker |
+
+---
+
+## 10. Keterbatasan
+
+- **Data sintetis.** Dataset intent (600 ujaran) dan sentimen (400 ulasan) dibuat oleh tim Data Science, bukan pesan atau feedback peserta nyata. Skor di [§5.1](#51-model-intent--sentimen) mengukur model pada data uji sintetis, jadi skor dan threshold intent (0,30) perlu dicek ulang setelah ada data nyata.
+- **Pertanyaan di luar cakupan.** Dari 14 pertanyaan uji, 7 ditolak, 2 diminta mengulang, dan 5 mendapat balasan dari alur lain (mis. langkah pendaftaran event untuk "cara daftar CPNS"). Tidak ada jawaban yang dikarang, karena hanya `info_javara` yang memanggil LLM. Perbaikannya butuh contoh `di_luar_konteks` baru di dataset `javara-events-data`; lihat [Pertanyaan di Luar Cakupan](#pertanyaan-di-luar-cakupan).
+- **Model intent.** Kelas terlemah adalah `tanya_event` (F1 0,712): 7 dari 9 kesalahannya terbaca sebagai `info_javara`. *Event guard* mengurangi masalah ini, tetapi tidak menghilangkannya.
+- **Model sentimen.** Hanya dua kelas (`positive`/`negative`), tanpa `neutral`. Akurasi paling rendah ada pada feedback implisit dan typo/slang (0,60) serta komentar tentang pendaftaran atau kehadiran (0,50).
+- **Chatbot.** Setiap pesan dijawab tanpa riwayat percakapan (*single-turn*). Jawaban `info_javara` hanya bersumber dari knowledge base: pertanyaan yang tidak tercakup dijawab "belum punya informasi" dan diarahkan ke admin.
+- **Latensi SLM.** Service SLM berjalan di CPU dengan `min-instances 0`. Permintaan pertama setelah idle bisa melewati batas 17 detik, lalu dijawab Gemini sebagai cadangan. Panaskan service sebelum demo (lihat [`slm/README.md`](slm/README.md)).
+- **Kuota Gemini.** Caption, background poster, embedding RAG, dan cadangan jawaban RAG bergantung pada Gemini, yang kuota hariannya terbatas. Saat Gemini gagal, caption memakai template, poster memakai background bawaan, dan pertanyaan `info_javara` dijawab dengan template "layanan sedang sibuk".
+- **Poster tanpa teks event.** Generator gambar baru menghasilkan background. Judul, tanggal, lokasi, dan logo belum ditempel, jadi admin perlu menambahkannya sebelum mengunggah.
+- **Draft AI wajib ditinjau.** Caption dan poster adalah draft. Admin meninjau dan menyuntingnya sebelum dipublikasikan.
+- **Deploy manual.** Belum ada CD: deploy dijalankan dengan `deploy.sh` dari `main` yang CI-nya hijau.

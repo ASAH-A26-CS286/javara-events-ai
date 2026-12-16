@@ -1,6 +1,6 @@
 # Model Klasifikasi Sentimen — `tfidf-logreg-sentiment-v1`
 
-Cara service ini memuat dan melayani model sentimen feedback peserta (`positive` / `negative`) di `POST /predict-sentiment` dan `POST /predict-sentiment/batch`, beserta hasil evaluasinya. Ringkasan data, preprocessing, dan perbandingan model ada di [README](../README.md#intent-and-sentiment-models).
+Cara service ini memuat dan melayani model sentimen feedback peserta (`positive` / `negative`) di `POST /predict-sentiment` dan `POST /predict-sentiment/batch`, beserta hasil evaluasinya. Ringkasan data, preprocessing, dan perbandingan model ada di [README](../README.md#51-model-intent--sentimen).
 
 > [!IMPORTANT]
 > Model dilatih dan dievaluasi dengan **dataset feedback sintetis** (320 baris train, 80 baris test). Skornya mengukur model pada data sintetis yang disisihkan, bukan pada feedback peserta sungguhan. Evaluasi ulang setelah feedback nyata terkumpul.
