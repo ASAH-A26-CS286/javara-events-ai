@@ -1,0 +1,72 @@
+{
+  "counts": {
+    "orig": 320,
+    "add": 672,
+    "imp": 180,
+    "minpair": 400
+  },
+  "balanced_total": 1522,
+  "per_class": 761,
+  "teacher_eval300": {
+    "macro_f1": 0.8666,
+    "accuracy": 0.8667,
+    "per_style_acc": {
+      "formal": 0.9667,
+      "implicit": 0.8111,
+      "informal": 0.95,
+      "negation": 0.9556,
+      "sarcasm": 0.5,
+      "typo_slang": 0.9556
+    }
+  },
+  "student_fp32_eval300": {
+    "macro_f1": 0.8633,
+    "accuracy": 0.8633,
+    "per_style_acc": {
+      "formal": 1.0,
+      "implicit": 0.7778,
+      "informal": 0.95,
+      "negation": 0.9556,
+      "sarcasm": 0.5333,
+      "typo_slang": 0.9556
+    }
+  },
+  "student_fp32_test80": {
+    "macro_f1": 0.9125,
+    "accuracy": 0.9125,
+    "per_style_acc": {
+      "formal": 1.0,
+      "implicit": 0.75,
+      "informal": 1.0,
+      "typo_slang": 0.9
+    }
+  },
+  "quint8": {
+    "size_mb": 111.9,
+    "eval300": {
+      "macro_f1": 0.8561,
+      "accuracy": 0.8567,
+      "per_style_acc": {
+        "formal": 1.0,
+        "implicit": 0.8333,
+        "informal": 0.9333,
+        "negation": 0.9333,
+        "sarcasm": 0.4,
+        "typo_slang": 0.9333
+      }
+    }
+  },
+  "fp32_size_mb": 442.5,
+  "rss_v3_rust_arena_off_mb": {
+    "v3_quint8": {
+      "single": 224.2,
+      "batch8": 254.1,
+      "batch32": 364.2
+    },
+    "v3_fp16": {
+      "single": 486.9,
+      "batch8": 511.9,
+      "batch32": 673.4
+    }
+  }
+}

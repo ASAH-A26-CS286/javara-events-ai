@@ -225,3 +225,8 @@ out/
 
 # Training output
 training/output/
+
+# Sentiment sidecar / model binaries (not committed)
+sidecar/sentiment/target/
+models/sentiment/nuansa-v4/*.onnx
+*.onnx
