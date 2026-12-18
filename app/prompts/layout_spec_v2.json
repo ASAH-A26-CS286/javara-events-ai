@@ -34,7 +34,7 @@
       "scrim_color": "#0F0C0A",
       "logo_variant": "white",
       "fonts": {
-        "title": "NotoSerifDisplay-SemiBold.ttf",
+        "title": "NotoSerif-Bold.ttf",
         "subtitle": "NotoSerif-Italic.ttf",
         "eyebrow": "NotoSans-SemiBold.ttf",
         "program": "NotoSans-Medium.ttf",
@@ -53,7 +53,7 @@
       "scrim_color": null,
       "logo_variant": "dark",
       "fonts": {
-        "title": "NotoSerifDisplay-Bold.ttf",
+        "title": "NotoSerif-Bold.ttf",
         "subtitle": "NotoSerif-Italic.ttf",
         "eyebrow": "NotoSans-SemiBold.ttf",
         "program": "NotoSans-Medium.ttf",
@@ -94,8 +94,8 @@
         "default"
       ],
       "ai_prompt_contract": {
-        "composition": "Editorial overhead-angled warm food photography. Keep top 38% very dark, moody, clean negative space fading into deep shadow for typography. Place hero dish, woven basket, or heritage ingredients strictly between 42% and 82% vertical height. Dark rustic wooden or stone surface along bottom 18%.",
-        "negative_prompt": "text, letters, typography, logos, watermarks, bright top background, cluttered top edge, white borders, frames"
+        "composition": "Editorial warm food photography from a slightly overhead angle. The upper part of the frame, a little more than a third of its height, is very dark, moody, clean negative space that falls into deep shadow, reserved for typography. Place the hero dish, woven basket or heritage ingredients in the middle of the frame, below that dark area and clear of the bottom edge. A dark rustic wooden or stone surface runs along the bottom of the frame.",
+        "negative_prompt": "text, letters, typography, logos, watermarks, bright top background, cluttered top edge, white borders, frames, numbers, percentage labels, guide lines, rulers, grid lines"
       },
       "pillow_rules": {
         "adaptive_scrim": true,
@@ -311,8 +311,8 @@
         "conservation"
       ],
       "ai_prompt_contract": {
-        "composition": "Full-bleed atmospheric misty Indonesian rainforest, traditional wooden texture, or serene moody landscape. Even dark-midtone lighting across center with gentle natural vignette at edges. Avoid bright highlights or busy subjects in the center 40%-65% area.",
-        "negative_prompt": "text, letters, logos, bright sun flares, high contrast clutter in center, people close-up"
+        "composition": "Full-bleed atmospheric misty Indonesian rainforest, traditional wooden texture or serene moody landscape. Even dark-to-midtone lighting across the middle of the frame with a gentle natural vignette at the edges. Keep the middle band of the frame, where the title goes, calm: no bright highlights or busy subjects there.",
+        "negative_prompt": "text, letters, logos, bright sun flares, high contrast clutter in center, people close-up, numbers, percentage labels, guide lines, rulers, grid lines"
       },
       "pillow_rules": {
         "adaptive_scrim": true,
@@ -556,8 +556,8 @@
         "community"
       ],
       "ai_prompt_contract": {
-        "composition": "Warm flat-textured cream parchment (#FAF4E6) paper background. Hand-painted gouache botanical illustration of Indonesian spices, heritage grains, and tropical leaves arranged as a centered wreath strictly inside the middle 30% to 76% of the frame. Keep top 28% and bottom 22% completely empty clean cream paper for typography.",
-        "negative_prompt": "text, letters, typography, logos, dark background, photorealistic shadows, busy top edge, busy bottom edge"
+        "composition": "Warm, flat-textured cream parchment paper background. Hand-painted gouache botanical illustration of Indonesian spices, heritage grains and tropical leaves arranged as a wreath around the centre of the frame, kept well away from the top and bottom edges. The top part of the frame, a little more than a quarter of its height, and the bottom part, about a fifth of its height, are completely empty, clean cream paper for typography.",
+        "negative_prompt": "text, letters, typography, logos, dark background, photorealistic shadows, busy top edge, busy bottom edge, numbers, percentage labels, guide lines, rulers, grid lines"
       },
       "pillow_rules": {
         "adaptive_scrim": false,
@@ -700,8 +700,8 @@
         "multi_sponsor"
       ],
       "ai_prompt_contract": {
-        "composition": "Vibrant warm editorial photography of Indonesian culinary gathering, artisan products, or cooking scene. Frame all primary subjects strictly within the top 58% of the canvas. The bottom 42% will be covered by a solid graphic panel, so place no key subjects in the lower area.",
-        "negative_prompt": "text, letters, logos, watermarks, key subjects at bottom edge"
+        "composition": "Vibrant warm editorial photography of an Indonesian culinary gathering, artisan products or a cooking scene. Keep every key subject in the upper part of the frame, a little more than half of its height. The lower part will be covered by a solid graphic panel, so place no key subjects there.",
+        "negative_prompt": "text, letters, logos, watermarks, key subjects at bottom edge, numbers, percentage labels, guide lines, rulers, grid lines"
       },
       "pillow_rules": {
         "adaptive_scrim": true,

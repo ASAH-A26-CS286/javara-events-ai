@@ -302,8 +302,8 @@ Detail, pemeriksaan akses privat, warm-up, dan cara membandingkan kandidat model
 `/generate-image` (`app/services/image.py`) mengembalikan satu draft poster per rasio yang diminta, dalam bentuk PNG base64: 1080×1350 (4:5) dan 1080×1920 (9:16). Rasio diproses paralel dalam batas 42 detik (timeout back-end 45 detik − 3 detik). Per rasio:
 
 1. **Arketipe layout.** Dipilih dari kata kunci di judul dan tema event (mis. *festival* → `V4_SPLIT_PANEL`, *pasar* → `V3_BOTANICAL_LIGHT`, *hutan* → `V2_ATMOSPHERIC_CENTER`, selain itu `V1_EDITORIAL_DARK`). Arketipe diambil dari `app/prompts/layout_spec_v2.json` dan menentukan di mana background menyisakan ruang kosong untuk teks.
-2. **Background.** Gemini `gemini-3.1-flash-image` (18 detik) → Gemini cadangan `gemini-2.5-flash-image` (18 detik) → background bawaan (`app/assets/backgrounds/`, dibuat untuk `V1_EDITORIAL_DARK`). Prompt: `app/prompts/image_v1.txt` ditambah komposisi dan negative prompt arketipe; prompt meminta background tanpa teks, dan `is_regenerate: true` menambahkan variasi.
-3. **Komposisi** (`app/services/image_compose.py`, Pillow, jatah 3 detik). Background di-crop ke tengah, diubah ukurannya sesuai kanvas, lalu di-encode sebagai PNG. Jika background tidak terbaca atau hasilnya lebih dari 5 MB, proses diulang sekali dengan background bawaan.
+2. **Background.** Gemini `gemini-3.1-flash-image` (18 detik) → Gemini cadangan `gemini-2.5-flash-image` (18 detik) → background bawaan (`app/assets/backgrounds/`, dibuat untuk `V1_EDITORIAL_DARK`). Prompt: `app/prompts/image_v2.txt` ditambah komposisi dan negative prompt arketipe; prompt meminta background tanpa teks, dan `is_regenerate: true` menambahkan variasi.
+3. **Komposisi** (`app/services/image_compose.py`, Pillow, jatah 3 detik, praktiknya di bawah 0,3 detik). Background di-crop ke tengah dan diubah ukurannya sesuai kanvas. Lalu area teks digelapkan dengan scrim adaptif (makin terang background di zona itu, makin pekat scrim-nya), atau ditutup panel solid untuk `V4_SPLIT_PANEL`. Setelah itu teks event ditempel di zona arketipe: logo, tema (eyebrow), judul kapital, tanggal dan jam mulai WIB, lokasi, serta "Bersama" + kolaborator. Bila background tepat di belakang suatu elemen teks masih terlalu ramai (subjek gambar masuk ke area teks), elemen itu diberi latar lembut: gelap pada tema gelap, warna kertas pada tema terang. Hasilnya di-encode sebagai PNG. Jika background tidak terbaca, teks tidak muat, atau hasilnya lebih dari 5 MB, proses diulang sekali dengan background bawaan.
 
 **Hasil dan error:**
 - `model_used` dan `fallback_used` dilaporkan per gambar (`model_used: "default-background"` untuk langkah terakhir).
@@ -311,7 +311,14 @@ Detail, pemeriksaan akses privat, warm-up, dan cara membandingkan kandidat model
 - Rasio yang semua langkahnya gagal berstatus `status: "failed"` dengan `error.code: "IMAGE_PIPELINE_FAILED"`. Response `500` hanya jika semua rasio gagal.
 - Setiap gambar paling besar 5 MB.
 
-> **Sementara ini hanya background:** lapisan teks event (judul, tanggal dan jam WIB, lokasi, kolaborator, logo, ditempatkan sesuai arketipe) masih ditunda, jadi poster belum menampilkan detail event. Zona teks yang disiapkan ada di [`docs/poster-template-layout.md`](docs/poster-template-layout.md).
+**Teks pada poster:**
+- Teks selalu ditempel oleh service ini, tidak pernah digambar model gambar, jadi judul, tanggal, dan lokasi tidak bisa salah eja.
+- Judul memakai langkah ukuran font arketipe (auto-wrap, batas baris). Judul panjang terus mengecil sampai 32 px dan boleh memakai ruang subtitle yang tidak terpakai. Panjang barisnya diseimbangkan supaya tidak ada satu kata tersisa sendirian di baris terakhir. Judul tidak pernah dipotong; judul sampai 200 karakter (batas back-end) selalu muat.
+- Tema ditulis dengan labelnya, bukan kodenya: `shop` → Belanja, `eat` → Kuliner, `learn` → Kelas & Belajar, `artisan_collab` → Kolaborasi Artisan, `workshop_tasting` → Workshop & Cicip (sama dengan label di web). Tema teks bebas ditulis apa adanya.
+- Tema dan kolaborator opsional: zona eyebrow dan footer kanan dibiarkan kosong jika tidak ada.
+- Pada 9:16, footer kanan menjauhi 140 px di tepi kanan supaya tidak tertutup tombol interaksi.
+- Logo: wordmark teks "JAVARA" (DejaVu Serif Bold). Jika berkas `app/assets/logo/logo_white.png` atau `logo_dark.png` ditambahkan, PNG itu yang dipakai.
+- Zona, warna, dan font per arketipe ada di [`docs/poster-template-layout.md`](docs/poster-template-layout.md).
 
 ---
 
@@ -324,7 +331,7 @@ Detail, pemeriksaan akses privat, warm-up, dan cara membandingkan kandidat model
 | `uv run python -m eval.out_of_scope` | Uji 14 pertanyaan di luar cakupan ([§5.2](#pertanyaan-di-luar-cakupan)) |
 | `uv run python training/train_intent.py --compare` / `training/train_sentiment.py --compare` | Reproduksi tabel perbandingan model ([§5.1](#perbandingan-model)) |
 
-- **Ringkasan bukti pengujian:** **295 test lulus, 1 di-skip** di 21 file `pytest`. Test yang di-skip adalah uji paritas 150 sampel model intent, yang hanya berjalan jika `INTENT_TEST_CSV` diarahkan ke `intent_test.csv` dari `javara-events-data`.
+- **Ringkasan bukti pengujian:** **315 test lulus, 1 di-skip** di 21 file `pytest`. Test yang di-skip adalah uji paritas 150 sampel model intent, yang hanya berjalan jika `INTENT_TEST_CSV` diarahkan ke `intent_test.csv` dari `javara-events-data`.
 - **Tanpa panggilan eksternal:** test tidak pernah memanggil Gemini atau SLM. Provider dan compositor gambar diganti fake (lihat `tests/test_caption.py`, `tests/test_image.py`, `tests/test_rag_chain.py`, `tests/test_slm.py`). Test rantai fallback di `tests/test_image.py` juga memakai compositor palsu; `tests/test_image_compose.py` menjalankan compositor asli.
 - **CI otomatis ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** menjalankan `uv sync --frozen`, `ruff check`, `ruff format --check`, dan `pytest` pada setiap PR dan push ke `main`.
 - **Pre-commit hook ([.pre-commit-config.yaml](.pre-commit-config.yaml)):** `ruff` dan `detect-secrets` berjalan sebelum commit lokal.
@@ -363,6 +370,7 @@ javara-events-ai/
 │   ├── providers/             # Provider generative AI (Gemini, SLM)
 │   ├── prompts/               # Prompt, few-shot, profil brand, dan spesifikasi layout poster
 │   ├── assets/backgrounds/    # Background poster bawaan (sumber di SOURCE.md)
+│   ├── assets/fonts/          # Font poster (Noto, DejaVu) beserta lisensinya
 │   ├── ml/                    # Pemuatan model dan inferensi
 │   └── nlp/                   # Preprocessing teks (sama dengan saat pelatihan)
 ├── models/                    # Bundle model hasil ekspor yang dilayani API (intent & sentimen)
@@ -398,6 +406,7 @@ javara-events-ai/
 - **Dataset sentimen:** feedback peserta sintetis, 400 baris (320 latih / 80 uji), dibuat tim Data Science: [`javara-events-data/data/sentiment/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/sentiment). Detail keduanya ada di [§5.1](#51-model-intent--sentimen).
 - **Profil brand** (`app/prompts/brand_profile_v1.yaml`): dokumen use case Javara x Dicoding, artikel media publik tentang Javara, dan analisis unggahan Instagram publik. Setiap poin di berkas itu menyebut sumbernya.
 - **Background poster bawaan:** dibuat dengan Gemini; detail di [`app/assets/backgrounds/SOURCE.md`](app/assets/backgrounds/SOURCE.md).
+- **Font poster** (`app/assets/fonts/`): Noto Serif dan Noto Sans dari [notofonts](https://github.com/notofonts/latin-greek-cyrillic) (SIL Open Font License 1.1, `OFL.txt`), serta DejaVu Serif Bold dari [DejaVu Fonts](https://github.com/dejavu-fonts/dejavu-fonts) 2.37 (lisensi Bitstream Vera, `LICENSE-DejaVu.txt`).
 
 ### Lisensi Library Open-Source Utama
 
@@ -410,7 +419,7 @@ javara-events-ai/
 | [ChromaDB](https://github.com/chroma-core/chroma) | Apache-2.0 | Vector store RAG |
 | [HTTPX](https://github.com/encode/httpx) | BSD-3-Clause | Klien HTTP |
 | [PyYAML](https://github.com/yaml/pyyaml) | MIT | Berkas prompt, few-shot, dan profil brand |
-| [Pillow](https://github.com/python-pillow/Pillow) | MIT-CMU | Menyesuaikan background poster ke kanvas, encoding PNG |
+| [Pillow](https://github.com/python-pillow/Pillow) | MIT-CMU | Komposisi poster: background ke kanvas, scrim, teks event, encoding PNG |
 | [scikit-learn](https://github.com/scikit-learn/scikit-learn) | BSD-3-Clause | Model intent dan sentimen (TF-IDF + Logistic Regression), metrik di test |
 | [joblib](https://github.com/joblib/joblib) | BSD-3-Clause | Memuat bundle model hasil ekspor |
 | [NumPy](https://github.com/numpy/numpy) | BSD-3-Clause | Pemeriksaan probabilitas saat inferensi |
@@ -431,6 +440,6 @@ javara-events-ai/
 - **Chatbot.** Setiap pesan dijawab tanpa riwayat percakapan (*single-turn*). Jawaban `info_javara` hanya bersumber dari knowledge base: pertanyaan yang tidak tercakup dijawab "belum punya informasi" dan diarahkan ke admin.
 - **Latensi SLM.** Service SLM berjalan di CPU dengan `min-instances 0`. Permintaan pertama setelah idle bisa melewati batas 17 detik, lalu dijawab Gemini sebagai cadangan. Panaskan service sebelum demo (lihat [`slm/README.md`](slm/README.md)).
 - **Kuota Gemini.** Caption, background poster, embedding RAG, dan cadangan jawaban RAG bergantung pada Gemini, yang kuota hariannya terbatas. Saat Gemini gagal, caption memakai template, poster memakai background bawaan, dan pertanyaan `info_javara` dijawab dengan template "layanan sedang sibuk".
-- **Poster tanpa teks event.** Generator gambar baru menghasilkan background. Judul, tanggal, lokasi, dan logo belum ditempel, jadi admin perlu menambahkannya sebelum mengunggah.
+- **Logo poster.** Logo masih berupa wordmark teks karena aset logo resmi belum ada. Kontras teks bergantung pada background mengikuti kontrak spasial arketipe. Background Gemini yang melanggarnya diredam dengan latar lembut di belakang teks, sehingga teks tetap terbaca, tetapi subjek yang masuk ke area teks ikut tersamar.
 - **Draft AI wajib ditinjau.** Caption dan poster adalah draft. Admin meninjau dan menyuntingnya sebelum dipublikasikan.
 - **Deploy manual.** Belum ada CD: deploy dijalankan dengan `deploy.sh` dari `main` yang CI-nya hijau.

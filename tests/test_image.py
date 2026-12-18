@@ -123,6 +123,35 @@ def test_prompt_uses_archetype_contract_and_ratio(ratio):
     assert "$" not in prompt  # every template placeholder was filled
 
 
+@pytest.mark.parametrize(
+    "archetype", list(svc.load_json(svc.LAYOUT_FILE)["archetypes"])
+)
+def test_composition_contract_has_no_numbers_the_model_could_draw(archetype):
+    # Gemini has drawn percentages from the contract onto the background as
+    # labels, so positions are described in words only.
+    contract = svc.load_json(svc.LAYOUT_FILE)["archetypes"][archetype][
+        "ai_prompt_contract"
+    ]
+    prompt = svc.build_image_prompt(
+        PromoEvent(**EVENT), ImageRatio.STORY_9_16, archetype
+    )
+    composition = contract["composition"]
+
+    assert not any(ch.isdigit() for ch in composition)
+    assert "%" not in composition and "#" not in composition
+    assert "percentage labels" in contract["negative_prompt"]
+    assert "percentages" not in prompt.casefold()
+
+
+def test_prompt_names_the_theme_label_not_the_code():
+    event = PromoEvent(
+        **{**EVENT, "title": "Kelas Sambal", "theme": "workshop_tasting"}
+    )
+    prompt = svc.build_image_prompt(event, ImageRatio.PORTRAIT_4_5, "V1_EDITORIAL_DARK")
+    assert "Kelas Sambal (Workshop & Cicip)" in prompt
+    assert "workshop_tasting" not in prompt
+
+
 def test_prompt_does_not_repeat_theme_already_in_title():
     event = PromoEvent(**{**EVENT, "title": "Kelas Fermentasi", "theme": "fermentasi"})
     prompt = svc.build_image_prompt(event, ImageRatio.PORTRAIT_4_5, "V1_EDITORIAL_DARK")

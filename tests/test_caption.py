@@ -75,6 +75,17 @@ def test_prompt_data_uses_wib_and_contract_fields():
     assert "biaya" not in data and "jam_selesai" not in data
 
 
+def test_theme_code_reaches_prompt_and_template_as_its_label():
+    data = svc.event_to_prompt_data(
+        CaptionEvent(**{**EVENT, "theme": "workshop_tasting"})
+    )
+
+    assert data["tema"] == "Workshop & Cicip"
+    caption = svc.template_caption(data)
+    assert "#WorkshopCicip" in caption
+    assert "workshop_tasting" not in caption.casefold()
+
+
 def test_prompt_data_crosses_midnight_in_wib():
     data = _data(scheduled_at="2026-12-05T18:30:00Z")
     assert data["tanggal"] == "Minggu, 6 Desember 2026"

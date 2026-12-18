@@ -16,6 +16,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.core.config import get_settings
 from app.core.dates import format_date_id, format_time_id
+from app.core.themes import theme_label
 from app.prompts import format_brand, load_text, load_yaml
 from app.providers import gemini
 from app.schemas.generate import (
@@ -68,10 +69,12 @@ def event_to_prompt_data(event: CaptionEvent) -> dict:
     """Map API contract fields to the Indonesian keys the prompt uses.
 
     Date and time are WIB text, so the LLM never converts timezones itself.
+    A theme code (e.g. workshop_tasting) is given as its label, so neither
+    the LLM nor the template hashtag sees the code.
     """
     return {
         "judul": event.title,
-        "tema": event.theme,
+        "tema": theme_label(event.theme),
         "deskripsi": event.description,
         "tanggal": format_date_id(event.scheduled_at),
         "jam_mulai": format_time_id(event.scheduled_at),
