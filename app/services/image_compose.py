@@ -19,6 +19,7 @@ cannot be misspelled.
 """
 
 import io
+import math
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -315,7 +316,12 @@ def apply_panel(poster: Image.Image, panel: dict, color: str):
 
 @lru_cache(maxsize=128)
 def _font(name: str, size: int) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(str(FONTS_DIR / name), size)
+    # BASIC layout everywhere: whether Pillow finds libraqm depends on the
+    # machine, and raqm measures text slightly differently, so line breaks
+    # and positions would differ between laptops, CI and Cloud Run.
+    return ImageFont.truetype(
+        str(FONTS_DIR / name), size, layout_engine=ImageFont.Layout.BASIC
+    )
 
 
 def wrap(text: str, font: ImageFont.FreeTypeFont, width: int) -> list[str] | None:
@@ -337,7 +343,10 @@ def balance(text: str, font: ImageFont.FreeTypeFont, lines: list[str]) -> list[s
     if len(lines) < 2:
         return lines
     narrowest = max(font.getlength(word) for word in text.split())
-    low, high = int(narrowest), int(max(font.getlength(line) for line in lines))
+    # Round up: widths are fractional, and a width below the widest line
+    # would push a word onto an extra line.
+    low = math.floor(narrowest)
+    high = math.ceil(max(font.getlength(line) for line in lines))
     # Wrapping narrower never gives fewer lines, so the narrowest width that
     # keeps the line count is found by bisection.
     while low < high:
@@ -347,7 +356,10 @@ def balance(text: str, font: ImageFont.FreeTypeFont, lines: list[str]) -> list[s
             high = mid
         else:
             low = mid + 1
-    return wrap(text, font, high) or lines
+    balanced = wrap(text, font, high)
+    if balanced is None or len(balanced) > len(lines):
+        return lines  # never trade the fitted line count for balance
+    return balanced
 
 
 def block_height(lines: int, size: int, line_height: float) -> float:

@@ -5,7 +5,7 @@ import io
 
 import pytest
 from fastapi import status
-from PIL import Image
+from PIL import Image, ImageFont
 
 from app.core.themes import theme_label
 from app.providers import gemini
@@ -436,3 +436,36 @@ def test_radial_scrim_fades_out_before_its_square_edge():
     assert mask.getpixel((540, 600)) > 140  # dense at the centre
     assert mask.getpixel((540, 301)) == 0  # top of the circle
     assert mask.getpixel((241, 600)) == 0  # left of the circle
+
+
+class _FractionalFont:
+    """Stand-in font whose text widths are never whole pixels."""
+
+    def getlength(self, text: str) -> float:
+        return len(text) * 10.6
+
+
+@pytest.mark.parametrize(
+    "title",
+    [
+        "WORKSHOP FERMENTASI PANGAN NUSANTARA",
+        "PASAR PETANI ORGANIK AKHIR PEKAN",
+        "A BB CCC DDDD EEEEE FFFFFF",
+    ],
+)
+@pytest.mark.parametrize("width", [120, 200, 333, 500])
+def test_balance_never_adds_a_line(title, width):
+    font = _FractionalFont()
+    greedy = image_compose.wrap(title, font, width)
+    if greedy is None:
+        pytest.skip("a word is wider than the zone")
+
+    balanced = image_compose.balance(title, font, greedy)
+
+    assert len(balanced) == len(greedy)
+    assert " ".join(balanced) == title
+
+
+def test_fonts_use_the_same_layout_engine_everywhere():
+    font = image_compose._font("NotoSerif-Bold.ttf", 40)
+    assert font.layout_engine == ImageFont.Layout.BASIC
