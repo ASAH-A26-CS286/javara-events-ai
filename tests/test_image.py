@@ -138,6 +138,9 @@ def test_composition_contract_has_no_numbers_the_model_could_draw(archetype):
     composition = contract["composition"]
 
     assert not any(ch.isdigit() for ch in composition)
+    # Asking for a calm "band" where "the title goes" made the model draw a
+    # translucent box there; the scene itself must provide the space.
+    assert "band" not in composition and "title" not in composition
     assert "%" not in composition and "#" not in composition
     assert "percentage labels" in contract["negative_prompt"]
     assert "percentages" not in prompt.casefold()

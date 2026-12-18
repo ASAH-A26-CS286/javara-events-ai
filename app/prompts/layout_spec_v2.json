@@ -311,8 +311,8 @@
         "conservation"
       ],
       "ai_prompt_contract": {
-        "composition": "Full-bleed atmospheric misty Indonesian rainforest, traditional wooden texture or serene moody landscape. Even dark-to-midtone lighting across the middle of the frame with a gentle natural vignette at the edges. Keep the middle band of the frame, where the title goes, calm: no bright highlights or busy subjects there.",
-        "negative_prompt": "text, letters, logos, bright sun flares, high contrast clutter in center, people close-up, numbers, percentage labels, guide lines, rulers, grid lines"
+        "composition": "Full-bleed atmospheric misty Indonesian rainforest, traditional wooden texture or serene moody landscape. Even dark-to-midtone lighting across the middle of the frame with a gentle natural vignette at the edges. The middle of the scene is naturally calm, such as soft mist, distant trees or open space, with no bright highlights or busy detail. The scene itself provides the calm area: do not add any overlay, box, strip or darkened shape.",
+        "negative_prompt": "text, letters, logos, bright sun flares, high contrast clutter in center, people close-up, numbers, percentage labels, guide lines, rulers, grid lines, translucent overlay, darkened strip, text box"
       },
       "pillow_rules": {
         "adaptive_scrim": true,
@@ -556,8 +556,8 @@
         "community"
       ],
       "ai_prompt_contract": {
-        "composition": "Warm, flat-textured cream parchment paper background. Hand-painted gouache botanical illustration of Indonesian spices, heritage grains and tropical leaves arranged as a wreath around the centre of the frame, kept well away from the top and bottom edges. The top part of the frame, a little more than a quarter of its height, and the bottom part, about a fifth of its height, are completely empty, clean cream paper for typography.",
-        "negative_prompt": "text, letters, typography, logos, dark background, photorealistic shadows, busy top edge, busy bottom edge, numbers, percentage labels, guide lines, rulers, grid lines"
+        "composition": "Warm, flat-textured cream parchment paper that fills the whole frame from edge to edge, seen straight on: not a sheet lying on a table, no mockup, no surrounding surface. Hand-painted gouache botanical illustration of Indonesian spices, heritage grains and tropical leaves arranged as a wreath around the centre of the frame, kept well away from the top and bottom edges. The top part of the frame, a little more than a quarter of its height, and the bottom part, about a fifth of its height, are completely empty, clean cream paper for typography. Jars and packages in the illustration are plain, without labels.",
+        "negative_prompt": "text, letters, typography, logos, dark background, photorealistic shadows, busy top edge, busy bottom edge, numbers, percentage labels, guide lines, rulers, grid lines, jar labels, handwriting, paper mockup, table surface, paper edges"
       },
       "pillow_rules": {
         "adaptive_scrim": false,
