@@ -1,0 +1,27 @@
+{
+  "event_id": "evt_uji_005",
+  "caption": {
+    "model_used": "gemini-3.5-flash-lite",
+    "fallback_used": false,
+    "latency_ms": 1551
+  },
+  "images": {
+    "4x5": {
+      "status": "success",
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "width": 1080,
+      "height": 1350,
+      "png_bytes": 1714277
+    },
+    "9x16": {
+      "status": "success",
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "width": 1080,
+      "height": 1920,
+      "png_bytes": 2157223
+    }
+  },
+  "elapsed_s": 17.2
+}
