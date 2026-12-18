@@ -23,6 +23,7 @@ from pathlib import Path
 from string import Template
 
 from app.core.config import get_settings
+from app.core.themes import theme_label
 from app.prompts import load_json, load_text
 from app.providers import gemini
 from app.schemas.generate import (
@@ -39,9 +40,9 @@ from app.services.fallback import Step, run_with_fallback
 
 logger = logging.getLogger(__name__)
 
-PROMPT_FILE = "image_v1.txt"
-LAYOUT_FILE = "layout_spec_v2.json"
-PROMPT_VERSION = "image_v1"
+PROMPT_FILE = "image_v2.txt"
+LAYOUT_FILE = image_compose.LAYOUT_FILE
+PROMPT_VERSION = "image_v2"
 
 BACKGROUNDS_DIR = Path(__file__).resolve().parents[1] / "assets" / "backgrounds"
 DEFAULT_ARCHETYPE = "V1_EDITORIAL_DARK"
@@ -114,8 +115,9 @@ def build_image_prompt(
 ) -> str:
     contract = load_json(LAYOUT_FILE)["archetypes"][archetype]["ai_prompt_contract"]
     subject = event.title
-    if event.theme and event.theme.casefold() not in event.title.casefold():
-        subject += f" ({event.theme})"
+    theme = theme_label(event.theme)
+    if theme and theme.casefold() not in event.title.casefold():
+        subject += f" ({theme})"
     return Template(load_text(PROMPT_FILE)).substitute(
         format=_FORMATS[ratio],
         subject=subject,
