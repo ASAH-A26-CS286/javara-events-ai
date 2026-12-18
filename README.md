@@ -169,7 +169,7 @@ Metrik: **F1-macro** pada split uji yang sama untuk semua kandidat.
 - **Intent:** TF-IDF + Logistic Regression (`tfidf-logreg-v1`).
   - F1-macro CV tertinggi dari kelima kandidat, dengan sebaran antar-fold lebih kecil daripada LinearSVC (± 0,035 vs. ± 0,046).
   - LinearSVC hampir setara (0,745), tetapi tidak punya `predict_proba`, padahal threshold yang menentukan kapan chat meminta peserta mengulang butuh skor probabilitas. MultinomialNB tertinggal sekitar 0,08 F1-macro CV.
-  - Di split uji, model terpilih punya F1 lebih tinggi daripada LinearSVC pada 4 dari 5 kelas. Kelas terlemah keduanya adalah `tanya_event` (F1 0,712 vs. 0,678): 7 dari 9 kesalahannya diprediksi sebagai `info_javara`, karena keduanya bertanya tentang Javara dan event-nya.
+  - Di split uji, model terpilih punya F1 lebih tinggi daripada LinearSVC pada 4 dari 5 kelas. Kelas terlemah keduanya adalah `tanya_event` (F1 0,712 vs. 0,678): 7 dari 9 kesalahannya diprediksi sebagai `info_javara`, karena keduanya bertanya tentang Javara dan event-nya. Confusion matrix dan skor per kelas: [`docs/intent-model.md`](docs/intent-model.md#analisis-error-data-test-n--150).
   - **Threshold keyakinan 0,30.** Dengan 5 kelas, probabilitas tertinggi biasanya berada di 0,33–0,55. Threshold lama 0,60 hanya meloloskan 5,6% prediksi out-of-fold (25/450); 0,30 meloloskan 82,2% (370/450) dengan akurasi prediksi yakin 0,789.
 - **Sentimen:** TF-IDF kata + karakter + Logistic Regression (`tfidf-logreg-sentiment-v1`).
   - F1-macro CV tertinggi dari kelima kandidat.

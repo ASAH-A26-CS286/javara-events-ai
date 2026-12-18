@@ -89,6 +89,9 @@ On the current datasets:
 
 - Intent: CV F1-macro about 0.749, test accuracy 0.8467, test F1-macro
   about 0.846.
+  `train_intent.py` also prints the test confusion matrix and per-class
+  precision/recall/F1, and records both in `metadata.json` under
+  `metrics.confusion_matrix` and `metrics.per_class_test`.
 - Sentiment: CV macro F1 about 0.714, test accuracy 0.7250, test macro F1
   about 0.7248.
 

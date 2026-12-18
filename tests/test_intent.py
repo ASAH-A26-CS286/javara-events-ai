@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fastapi import status
 from fastapi.testclient import TestClient
-from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score
 
 from app.core.config import get_settings
 from app.main import create_app
@@ -242,3 +242,7 @@ def test_heldout_150_sample_parity_when_intent_test_csv_provided(client):
     macro_f1 = f1_score(y_true, y_pred, average="macro", zero_division=0)
     assert acc == pytest.approx(metadata["metrics"]["test_accuracy"], abs=1e-6)
     assert macro_f1 == pytest.approx(metadata["metrics"]["test_f1_macro"], abs=1e-6)
+    recorded = metadata["metrics"]["confusion_matrix"]
+    assert recorded["labels"] == metadata["label_order"]
+    matrix = confusion_matrix(y_true, y_pred, labels=recorded["labels"])
+    assert matrix.tolist() == recorded["matrix"]

@@ -32,7 +32,12 @@ from urllib.parse import urlsplit, urlunsplit
 import joblib
 import sklearn
 from sklearn.base import clone
-from sklearn.metrics import accuracy_score, f1_score
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_recall_fscore_support,
+)
 from sklearn.model_selection import StratifiedGroupKFold
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -208,6 +213,54 @@ def evaluate(pipeline: Any, texts: list[str], labels: list[str]) -> dict[str, fl
         "test_accuracy": round(accuracy_score(labels, predicted), 6),
         "test_f1_macro": round(f1_score(labels, predicted, average="macro"), 6),
     }
+
+
+def class_report(
+    pipeline: Any, texts: list[str], labels: list[str], label_order: list[str]
+) -> dict[str, Any]:
+    """Per-class precision/recall/F1 and the confusion matrix on the test split.
+
+    Matrix rows are actual labels and columns are predicted labels, both in
+    `label_order`, so the matrix reads the same way as `labels.json`.
+    """
+    predicted = pipeline.predict(texts)
+    precision, recall, f1, support = precision_recall_fscore_support(
+        labels, predicted, labels=label_order, zero_division=0
+    )
+    matrix = confusion_matrix(labels, predicted, labels=label_order)
+    return {
+        "per_class_test": {
+            label: {
+                "precision": round(float(p), 4),
+                "recall": round(float(r), 4),
+                "f1": round(float(f), 4),
+                "support": int(n),
+            }
+            for label, p, r, f, n in zip(
+                label_order, precision, recall, f1, support, strict=True
+            )
+        },
+        "confusion_matrix": {
+            "labels": list(label_order),
+            "matrix": matrix.tolist(),
+        },
+    }
+
+
+def print_class_report(report: Mapping[str, Any]) -> None:
+    """Print the confusion matrix (rows actual, columns predicted) and per-class scores."""
+    order = report["confusion_matrix"]["labels"]
+    width = max(len(label) for label in order)
+    print("confusion matrix (rows actual, columns predicted):")
+    print(" " * width + " " + " ".join(f"{label:>{width}}" for label in order))
+    for label, row in zip(order, report["confusion_matrix"]["matrix"], strict=True):
+        print(f"{label:>{width}} " + " ".join(f"{count:>{width}}" for count in row))
+    for label, scores in report["per_class_test"].items():
+        print(
+            f"{label:>{width}}  precision {scores['precision']:.4f}  "
+            f"recall {scores['recall']:.4f}  f1 {scores['f1']:.4f}  "
+            f"n={scores['support']}"
+        )
 
 
 def compare(candidates: Mapping[str, Any], train: Split, test: Split) -> None:
