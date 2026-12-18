@@ -1,0 +1,46 @@
+{
+  "event": {
+    "id": "test_06",
+    "title": "Kelas Meracik Sambal Rempah Nusantara",
+    "theme": "workshop_tasting",
+    "description": "Praktik membuat tiga sambal khas daerah dengan cabai, garam laut, dan rempah pilihan, lalu mencicipinya bersama nasi hangat.",
+    "scheduled_at": "2027-02-06T04:00:00Z",
+    "location_type": "javara_store_kemang",
+    "location_name": "Javara Store Kemang, Jakarta Selatan",
+    "collaborator": null,
+    "target_participants": 25,
+    "registration_url": "https://javara-events.web.app/events/test_06"
+  },
+  "archetype": "V1_EDITORIAL_DARK",
+  "caption": {
+    "model_used": "gemini-3.5-flash-lite",
+    "fallback_used": false,
+    "disclaimer": "Draft AI — wajib ditinjau",
+    "latency_ms": 1253
+  },
+  "images": [
+    {
+      "ratio": "4:5",
+      "status": "success",
+      "mime_type": "image/png",
+      "width": 1080,
+      "height": 1350,
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "error": null,
+      "file": "poster_4x5.png"
+    },
+    {
+      "ratio": "9:16",
+      "status": "success",
+      "mime_type": "image/png",
+      "width": 1080,
+      "height": 1920,
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "error": null,
+      "file": "poster_9x16.png"
+    }
+  ],
+  "image_latency_ms": 8698
+}

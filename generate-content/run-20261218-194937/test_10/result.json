@@ -1,0 +1,46 @@
+{
+  "event": {
+    "id": "test_10",
+    "title": "Kolaborasi Penenun Ikat & Perajin Bambu Flores",
+    "theme": "artisan_collab",
+    "description": "Pameran dan demo karya penenun ikat dan perajin bambu dari Flores, lengkap dengan cerita di balik motif dan teknik pembuatannya. Karya tersedia untuk dibeli.",
+    "scheduled_at": "2027-03-06T06:00:00Z",
+    "location_type": "partner_location",
+    "location_name": "Dia.Lo.Gue Artspace, Kemang",
+    "collaborator": "Kolektif Penenun Sikka & Perajin Bambu Ngada",
+    "target_participants": 80,
+    "registration_url": "https://javara-events.web.app/events/test_10"
+  },
+  "archetype": "V4_SPLIT_PANEL",
+  "caption": {
+    "model_used": "gemini-3.5-flash-lite",
+    "fallback_used": false,
+    "disclaimer": "Draft AI — wajib ditinjau",
+    "latency_ms": 2678
+  },
+  "images": [
+    {
+      "ratio": "4:5",
+      "status": "success",
+      "mime_type": "image/png",
+      "width": 1080,
+      "height": 1350,
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "error": null,
+      "file": "poster_4x5.png"
+    },
+    {
+      "ratio": "9:16",
+      "status": "success",
+      "mime_type": "image/png",
+      "width": 1080,
+      "height": 1920,
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "error": null,
+      "file": "poster_9x16.png"
+    }
+  ],
+  "image_latency_ms": 8934
+}

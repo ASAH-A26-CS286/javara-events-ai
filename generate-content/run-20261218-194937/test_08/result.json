@@ -1,0 +1,46 @@
+{
+  "event": {
+    "id": "test_08",
+    "title": "Jamuan Long Table Rasa Flores",
+    "theme": "eat",
+    "description": "Makan malam bersama di satu meja panjang dengan menu dari bahan pangan Flores: jagung titi, sorgum, ikan bakar, dan kopi Bajawa.",
+    "scheduled_at": "2027-02-20T11:00:00Z",
+    "location_type": "partner_location",
+    "location_name": "Taman Langsat, Jakarta Selatan",
+    "collaborator": "Chef Rina & Dapur Flores",
+    "target_participants": 40,
+    "registration_url": "https://javara-events.web.app/events/test_08"
+  },
+  "archetype": "V2_ATMOSPHERIC_CENTER",
+  "caption": {
+    "model_used": "gemini-3.5-flash-lite",
+    "fallback_used": false,
+    "disclaimer": "Draft AI — wajib ditinjau",
+    "latency_ms": 1455
+  },
+  "images": [
+    {
+      "ratio": "4:5",
+      "status": "success",
+      "mime_type": "image/png",
+      "width": 1080,
+      "height": 1350,
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "error": null,
+      "file": "poster_4x5.png"
+    },
+    {
+      "ratio": "9:16",
+      "status": "success",
+      "mime_type": "image/png",
+      "width": 1080,
+      "height": 1920,
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "error": null,
+      "file": "poster_9x16.png"
+    }
+  ],
+  "image_latency_ms": 10859
+}

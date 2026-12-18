@@ -1,0 +1,46 @@
+{
+  "event": {
+    "id": "test_09",
+    "title": "Bazar Produk Pangan Lokal Akhir Tahun",
+    "theme": "shop",
+    "description": "Belanja produk pangan lokal pilihan Javara dengan harga spesial: madu hutan, gula kelapa, garam laut, rempah, dan hampers akhir tahun.",
+    "scheduled_at": "2026-12-28T02:00:00Z",
+    "location_type": "javara_store_kemang",
+    "location_name": "Javara Store Kemang, Jakarta Selatan",
+    "collaborator": "UMKM Mitra Javara",
+    "target_participants": 200,
+    "registration_url": "https://javara-events.web.app/events/test_09"
+  },
+  "archetype": "V3_BOTANICAL_LIGHT",
+  "caption": {
+    "model_used": "gemini-3.5-flash-lite",
+    "fallback_used": false,
+    "disclaimer": "Draft AI — wajib ditinjau",
+    "latency_ms": 1166
+  },
+  "images": [
+    {
+      "ratio": "4:5",
+      "status": "success",
+      "mime_type": "image/png",
+      "width": 1080,
+      "height": 1350,
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "error": null,
+      "file": "poster_4x5.png"
+    },
+    {
+      "ratio": "9:16",
+      "status": "success",
+      "mime_type": "image/png",
+      "width": 1080,
+      "height": 1920,
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "error": null,
+      "file": "poster_9x16.png"
+    }
+  ],
+  "image_latency_ms": 11531
+}

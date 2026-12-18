@@ -1,0 +1,46 @@
+{
+  "event": {
+    "id": "test_07",
+    "title": "Tasting Session: Cokelat Artisan Papua & Flores",
+    "theme": "eat",
+    "description": "Mencicipi cokelat single origin dari Papua dan Flores, mengenali perbedaan rasa dari tiap daerah, dan memadukannya dengan kopi lokal.",
+    "scheduled_at": "2027-02-13T09:00:00Z",
+    "location_type": "javara_store_kemang",
+    "location_name": "Javara Store Kemang, Jakarta Selatan",
+    "collaborator": "Komunitas Slow Food Indonesia",
+    "target_participants": 50,
+    "registration_url": "https://javara-events.web.app/events/test_07"
+  },
+  "archetype": "V1_EDITORIAL_DARK",
+  "caption": {
+    "model_used": "gemini-3.5-flash-lite",
+    "fallback_used": false,
+    "disclaimer": "Draft AI — wajib ditinjau",
+    "latency_ms": 1403
+  },
+  "images": [
+    {
+      "ratio": "4:5",
+      "status": "success",
+      "mime_type": "image/png",
+      "width": 1080,
+      "height": 1350,
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "error": null,
+      "file": "poster_4x5.png"
+    },
+    {
+      "ratio": "9:16",
+      "status": "success",
+      "mime_type": "image/png",
+      "width": 1080,
+      "height": 1920,
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "error": null,
+      "file": "poster_9x16.png"
+    }
+  ],
+  "image_latency_ms": 9005
+}
