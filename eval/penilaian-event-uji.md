@@ -63,7 +63,7 @@ Poster 4:5 dan 9:16:
 | Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | Naufal |  |  |  |  |  |
-| Amin |  |  |  |  |  |
+| Amin | 5 | 5 | 5 | 5 | Caption lengkap dan poster fermentasinya pas. |
 
 ## Event 2: Pasar Petani Organik Akhir Pekan
 
@@ -122,7 +122,7 @@ Poster 4:5 dan 9:16:
 | Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | Naufal |  |  |  |  |  |
-| Amin |  |  |  |  |  |
+| Amin | 4 | 4 | 4 | 4 | Poster rempah generik, suasana pasar petani kurang terasa; penutup caption menyebut Javara Culture padahal lokasi Javara Store Kemang. |
 
 ## Event 3: Festival Kolaborasi Rasa Nusantara
 
@@ -183,7 +183,7 @@ Poster 4:5 dan 9:16:
 | Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | Naufal |  |  |  |  |  |
-| Amin |  |  |  |  |  |
+| Amin | 4 | 5 | 4 | 5 | Rasa festival dan chef tidak terlihat di poster. |
 
 ## Event 4: Mengenal Varietas Beras Warisan Nusantara
 
@@ -242,7 +242,7 @@ Poster 4:5 dan 9:16:
 | Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | Naufal |  |  |  |  |  |
-| Amin |  |  |  |  |  |
+| Amin | 5 | 5 | 5 | 5 | Subjek beras pusakanya paling bercerita. |
 
 ## Event 5: Cerita Hutan Sagu Papua
 
@@ -303,7 +303,7 @@ Poster 4:5 dan 9:16:
 | Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | Naufal |  |  |  |  |  |
-| Amin |  |  |  |  |  |
+| Amin | 5 | 5 | 5 | 5 | Paling atmosferik; label kecil di atas daun kontrasnya paling rendah. |
 
 ## Event 6: Kelas Meracik Sambal Rempah Nusantara
 
@@ -362,7 +362,7 @@ Poster 4:5 dan 9:16:
 | Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | Naufal |  |  |  |  |  |
-| Amin |  |  |  |  |  |
+| Amin | 5 | 4 | 5 | 5 | Poster sambalnya spesifik dan hidup; penutup caption menyebut Javara Culture padahal lokasi Javara Store Kemang. |
 
 ## Event 7: Tasting Session: Cokelat Artisan Papua & Flores
 
@@ -421,7 +421,7 @@ Poster 4:5 dan 9:16:
 | Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | Naufal |  |  |  |  |  |
-| Amin |  |  |  |  |  |
+| Amin | 5 | 4 | 4 | 5 | Poster cokelatnya agak gelap monoton; kuota ditulis orang, bukan peserta. |
 
 ## Event 8: Jamuan Long Table Rasa Flores
 
@@ -482,7 +482,7 @@ Poster 4:5 dan 9:16:
 | Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | Naufal |  |  |  |  |  |
-| Amin |  |  |  |  |  |
+| Amin | 4 | 5 | 4 | 4 | Meja panjang dan jamuan bersamanya tidak tergambar di poster. |
 
 ## Event 9: Bazar Produk Pangan Lokal Akhir Tahun
 
@@ -541,7 +541,7 @@ Poster 4:5 dan 9:16:
 | Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | Naufal |  |  |  |  |  |
-| Amin |  |  |  |  |  |
+| Amin | 5 | 4 | 4 | 5 | Produknya pas, tapi layout poster nyaris sama dengan Event 2; kuota ditulis orang. |
 
 ## Event 10: Kolaborasi Penenun Ikat & Perajin Bambu Flores
 
@@ -602,19 +602,19 @@ Poster 4:5 dan 9:16:
 | Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | Naufal |  |  |  |  |  |
-| Amin |  |  |  |  |  |
+| Amin | 3 | 5 | 4 | 4 | Poster didominasi makanan, tenun ikat dan bambu hanya muncul sedikit. |
 
 ## Rekap
 
 | Event | Rata-rata Naufal | Rata-rata Amin | Rata-rata akhir |
 | --- | --- | --- | --- |
-| 1. Workshop Fermentasi Pangan Nusantara |  |  |  |
-| 2. Pasar Petani Organik Akhir Pekan |  |  |  |
-| 3. Festival Kolaborasi Rasa Nusantara |  |  |  |
-| 4. Mengenal Varietas Beras Warisan Nusantara |  |  |  |
-| 5. Cerita Hutan Sagu Papua |  |  |  |
-| 6. Kelas Meracik Sambal Rempah Nusantara |  |  |  |
-| 7. Tasting Session: Cokelat Artisan Papua & Flores |  |  |  |
-| 8. Jamuan Long Table Rasa Flores |  |  |  |
-| 9. Bazar Produk Pangan Lokal Akhir Tahun |  |  |  |
-| 10. Kolaborasi Penenun Ikat & Perajin Bambu Flores |  |  |  |
+| 1. Workshop Fermentasi Pangan Nusantara |  | 5,00 |  |
+| 2. Pasar Petani Organik Akhir Pekan |  | 4,00 |  |
+| 3. Festival Kolaborasi Rasa Nusantara |  | 4,50 |  |
+| 4. Mengenal Varietas Beras Warisan Nusantara |  | 5,00 |  |
+| 5. Cerita Hutan Sagu Papua |  | 5,00 |  |
+| 6. Kelas Meracik Sambal Rempah Nusantara |  | 4,75 |  |
+| 7. Tasting Session: Cokelat Artisan Papua & Flores |  | 4,50 |  |
+| 8. Jamuan Long Table Rasa Flores |  | 4,25 |  |
+| 9. Bazar Produk Pangan Lokal Akhir Tahun |  | 4,50 |  |
+| 10. Kolaborasi Penenun Ikat & Perajin Bambu Flores |  | 4,00 |  |
