@@ -1,0 +1,28 @@
+{
+  "event_id": "evt_uji_002",
+  "caption": {
+    "model_used": "gemini-3.5-flash-lite",
+    "fallback_used": false,
+    "latency_ms": 1397
+  },
+  "archetype": "V3_BOTANICAL_LIGHT",
+  "images": {
+    "4x5": {
+      "status": "success",
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "width": 1080,
+      "height": 1350,
+      "png_bytes": 2360142
+    },
+    "9x16": {
+      "status": "success",
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "width": 1080,
+      "height": 1920,
+      "png_bytes": 2762810
+    }
+  },
+  "elapsed_s": 13.8
+}

@@ -1,480 +1,537 @@
-# Penilaian 10 Event Uji
+# Penilaian Draft Promosi: 10 Event Uji
 
-Lembar penilaian generator konten promosi untuk 10 event uji Javara. Caption dihasilkan lokal dengan template deterministik (jalur fallback generator) dan prompt gambar dibangun dari layout spec yang sama dengan service, tanpa panggilan API eksternal. Dua penilai mengisi skor 1-5 untuk tiap kriteria: relevansi, bahasa, daya tarik, kesesuaian brand.
+Lembar evaluasi kualitas draft promosi (rencana pengujian "Evaluasi kualitas draft"). Caption dan poster di bawah adalah **hasil asli generator** (Gemini + penempelan teks Pillow), bukan template: dibuat 19-12-2026 11.07 WIB oleh `uv run python -m eval.promo_sheet generate`, lewat `/generate-caption` dan `/generate-image` di `https://javara-events-ai-ks6ykc5vqa-et.a.run.app` (revisi `javara-events-ai-00010-p7s`). Data 10 event bersifat sintetis ([`promo_events.json`](promo_events.json)) dan dipilih agar mencakup kelima kode tema kontrak data (`shop`, `eat`, `learn`, `artisan_collab`, `workshop_tasting`) ditambah tema teks bebas, keempat layout poster, serta lokasi Javara Store Kemang maupun lokasi mitra.
 
-Skala: 1 sangat kurang, 2 kurang, 3 cukup, 4 baik, 5 sangat baik.
+Poster disimpan sebagai JPEG kualitas 90 agar repo tetap ringan; service mengirim PNG dengan ukuran sama. Klik gambar untuk melihat ukuran penuh.
 
-## Event 1: Workshop Fermentasi Pangan Nusantara
+**Penilai:** Naufal Falah Abdurrazaq dan Aminadab Yunus. Setiap penilai mengisi barisnya sendiri tanpa melihat skor penilai lain.
 
-- Tema: Kuliner & Fermentasi
-- Deskripsi: Belajar membuat tempe dan tape dengan bahan pangan lokal bersama praktisi fermentasi.
-- Kolaborator: Chef Budi Santoso
-- Kuota: 30 peserta
+## Rubrik (skala 1–5)
 
-Caption (template lokal):
+Satu skor per kriteria untuk setiap event, mencakup caption dan kedua poster. Jika kualitas poster 4:5 dan 9:16 berbeda, pakai skor yang **lebih rendah**.
 
-> Yuk, ikuti Workshop Fermentasi Pangan Nusantara bersama Chef Budi Santoso di Javara Store Kemang, Jakarta Selatan.
-> 
-> Belajar membuat tempe dan tape dengan bahan pangan lokal bersama praktisi fermentasi.
-> 
-> 🗓️ Sabtu, 12 Desember 2026
-> ⏰ 10.00 WIB
-> 📍 Javara Store Kemang, Jakarta Selatan
-> 👥 Kuota 30 peserta
-> 
-> 📝 Daftar di sini: https://javara-events.web.app/events/evt_uji_001
-> 
-> #WorkshopFermentasiPanganNusantara #KulinerFermentasi #PanganLokal #JavaraIndonesia
+| Kriteria | Yang dinilai | 5 | 3 | 1 |
+|---|---|---|---|---|
+| **Ketepatan** | Judul, tanggal, jam WIB, lokasi, dan kolaborator di caption dan poster sama dengan data event. Tidak ada informasi karangan (harga, fasilitas, kuota, nama lain). | Semua tepat, tidak ada karangan | Ada kekeliruan kecil yang tidak menyesatkan (mis. penulisan nama) | Tanggal, jam, atau lokasi salah, atau ada informasi karangan |
+| **Kelengkapan** | Caption: ajakan, deskripsi singkat, tanggal & jam, lokasi, tautan daftar, hashtag. Poster: judul, tanggal & jam, lokasi. | Semua unsur ada | Kurang 1–2 unsur pendukung | Unsur inti (judul, tanggal, lokasi, tautan) hilang |
+| **Keterbacaan** | Teks poster terbaca jelas di layar HP: kontras, ukuran huruf, tidak tertutup objek. Caption mudah dibaca dan bahasanya wajar. | Semua teks langsung terbaca | Sebagian teks perlu diperhatikan untuk terbaca | Teks utama sulit atau tidak terbaca |
+| **Layout & rasio** | 4:5 = 1080×1350, 9:16 = 1080×1920. Teks di area aman, tidak terpotong, komposisi rapi; background sesuai tema dan tanpa artefak (teks palsu, watermark, kotak/mockup). | Rapi di kedua rasio, siap unggah | Layak unggah dengan sedikit penyesuaian | Teks terpotong, rasio salah, atau background tidak layak |
 
-Prompt gambar 4:5:
-
-> Create a background image for an Instagram promotion of an event held by Javara, an Indonesian social enterprise that brings local and heritage foods from small farmers and indigenous communities across Indonesia (spices, heirloom rice, forest honey, palm sugar, fermented foods) to its store in Kemang, Jakarta.
-> 
-> Format: portrait 4:5 Instagram feed post.
-> 
-> What the event is about (use it only to choose the subject matter): Workshop Fermentasi Pangan Nusantara (Kuliner & Fermentasi)
-> 
-> Composition (follow strictly, the empty areas are reserved for text added later):
-> Editorial overhead-angled warm food photography. Keep top 38% very dark, moody, clean negative space fading into deep shadow for typography. Place hero dish, woven basket, or heritage ingredients strictly between 42% and 82% vertical height. Dark rustic wooden or stone surface along bottom 18%.
-> The percentages above are measured from the top of the frame and only describe where things go. Do not draw them: no guide lines, rulers, grids, markers or percentage labels. Empty or dark areas must be part of the same photographed scene (shadowed wall, background falling into darkness) and blend gradually into the subject, never a flat band, block or hard horizontal edge.
-> 
-> Look and feel: warm, natural, artisanal and rooted in Indonesian food culture. Natural materials such as wood, woven bamboo, banana leaves, clay and stone. Soft natural light. Food, ingredients, tools and settings only; no recognisable faces, no plastic packaging, no brand names.
-> 
-> This image is only a background: a designer adds the event text afterwards, so the image must not contain any written words, numbers, signs, labels or captions.
-> 
-> Never include: text, letters, typography, logos, watermarks, bright top background, cluttered top edge, white borders, frames.
-> 
-
-| Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
-| --- | --- | --- | --- | --- | --- |
-| Penilai 1 |  |  |  |  |  |
-| Penilai 2 |  |  |  |  |  |
-
-## Event 2: Kelas Memasak Rendang Sapi Tradisional
-
-- Tema: Kuliner Nusantara
-- Deskripsi: Praktik memasak rendang sapi dengan bumbu rempah asli Minangkabau.
-- Kolaborator: Chef Ratna Wijaya
-- Kuota: 25 peserta
-
-Caption (template lokal):
-
-> Yuk, ikuti Kelas Memasak Rendang Sapi Tradisional bersama Chef Ratna Wijaya di Javara Store Kemang, Jakarta Selatan.
-> 
-> Praktik memasak rendang sapi dengan bumbu rempah asli Minangkabau.
-> 
-> 🗓️ Sabtu, 12 Desember 2026
-> ⏰ 10.00 WIB
-> 📍 Javara Store Kemang, Jakarta Selatan
-> 👥 Kuota 25 peserta
-> 
-> 📝 Daftar di sini: https://javara-events.web.app/events/evt_uji_002
-> 
-> #KelasMemasakRendangSapi #KulinerNusantara #PanganLokal #JavaraIndonesia
-
-Prompt gambar 4:5:
-
-> Create a background image for an Instagram promotion of an event held by Javara, an Indonesian social enterprise that brings local and heritage foods from small farmers and indigenous communities across Indonesia (spices, heirloom rice, forest honey, palm sugar, fermented foods) to its store in Kemang, Jakarta.
-> 
-> Format: portrait 4:5 Instagram feed post.
-> 
-> What the event is about (use it only to choose the subject matter): Kelas Memasak Rendang Sapi Tradisional (Kuliner Nusantara)
-> 
-> Composition (follow strictly, the empty areas are reserved for text added later):
-> Editorial overhead-angled warm food photography. Keep top 38% very dark, moody, clean negative space fading into deep shadow for typography. Place hero dish, woven basket, or heritage ingredients strictly between 42% and 82% vertical height. Dark rustic wooden or stone surface along bottom 18%.
-> The percentages above are measured from the top of the frame and only describe where things go. Do not draw them: no guide lines, rulers, grids, markers or percentage labels. Empty or dark areas must be part of the same photographed scene (shadowed wall, background falling into darkness) and blend gradually into the subject, never a flat band, block or hard horizontal edge.
-> 
-> Look and feel: warm, natural, artisanal and rooted in Indonesian food culture. Natural materials such as wood, woven bamboo, banana leaves, clay and stone. Soft natural light. Food, ingredients, tools and settings only; no recognisable faces, no plastic packaging, no brand names.
-> 
-> This image is only a background: a designer adds the event text afterwards, so the image must not contain any written words, numbers, signs, labels or captions.
-> 
-> Never include: text, letters, typography, logos, watermarks, bright top background, cluttered top edge, white borders, frames.
-> 
-
-| Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
-| --- | --- | --- | --- | --- | --- |
-| Penilai 1 |  |  |  |  |  |
-| Penilai 2 |  |  |  |  |  |
-
-## Event 3: Pasar Petani Javara: Panen Raya Kopi
-
-- Tema: Pasar & Komunitas
-- Deskripsi: Pasar petani dengan produk kopi arabika dari petani mitra di Jawa Barat.
-- Kolaborator: Kelompok Tani Kopi Ciwidey
-- Kuota: 100 peserta
-
-Caption (template lokal):
-
-> Yuk, ikuti Pasar Petani Javara: Panen Raya Kopi bersama Kelompok Tani Kopi Ciwidey di Javara Store Kemang, Jakarta Selatan.
-> 
-> Pasar petani dengan produk kopi arabika dari petani mitra di Jawa Barat.
-> 
-> 🗓️ Sabtu, 12 Desember 2026
-> ⏰ 10.00 WIB
-> 📍 Javara Store Kemang, Jakarta Selatan
-> 👥 Kuota 100 peserta
-> 
-> 📝 Daftar di sini: https://javara-events.web.app/events/evt_uji_003
-> 
-> #PasarPetaniJavaraPanen #PasarKomunitas #PanganLokal #JavaraIndonesia
-
-Prompt gambar 4:5:
-
-> Create a background image for an Instagram promotion of an event held by Javara, an Indonesian social enterprise that brings local and heritage foods from small farmers and indigenous communities across Indonesia (spices, heirloom rice, forest honey, palm sugar, fermented foods) to its store in Kemang, Jakarta.
-> 
-> Format: portrait 4:5 Instagram feed post.
-> 
-> What the event is about (use it only to choose the subject matter): Pasar Petani Javara: Panen Raya Kopi (Pasar & Komunitas)
-> 
-> Composition (follow strictly, the empty areas are reserved for text added later):
-> Warm flat-textured cream parchment (#FAF4E6) paper background. Hand-painted gouache botanical illustration of Indonesian spices, heritage grains, and tropical leaves arranged as a centered wreath strictly inside the middle 30% to 76% of the frame. Keep top 28% and bottom 22% completely empty clean cream paper for typography.
-> The percentages above are measured from the top of the frame and only describe where things go. Do not draw them: no guide lines, rulers, grids, markers or percentage labels. Empty or dark areas must be part of the same photographed scene (shadowed wall, background falling into darkness) and blend gradually into the subject, never a flat band, block or hard horizontal edge.
-> 
-> Look and feel: warm, natural, artisanal and rooted in Indonesian food culture. Natural materials such as wood, woven bamboo, banana leaves, clay and stone. Soft natural light. Food, ingredients, tools and settings only; no recognisable faces, no plastic packaging, no brand names.
-> 
-> This image is only a background: a designer adds the event text afterwards, so the image must not contain any written words, numbers, signs, labels or captions.
-> 
-> Never include: text, letters, typography, logos, dark background, photorealistic shadows, busy top edge, busy bottom edge.
-> 
-
-| Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
-| --- | --- | --- | --- | --- | --- |
-| Penilai 1 |  |  |  |  |  |
-| Penilai 2 |  |  |  |  |  |
-
-## Event 4: Bincang Gizi: Pangan Lokal untuk Keluarga
-
-- Tema: Edukasi Gizi
-- Deskripsi: Diskusi gizi seimbang berbasis pangan lokal bersama ahli gizi.
-- Kolaborator: dr. Sari Utami, M.Gizi
-- Kuota: 50 peserta
-
-Caption (template lokal):
-
-> Yuk, ikuti Bincang Gizi: Pangan Lokal untuk Keluarga bersama dr. Sari Utami, M.Gizi di Javara Store Kemang, Jakarta Selatan.
-> 
-> Diskusi gizi seimbang berbasis pangan lokal bersama ahli gizi.
-> 
-> 🗓️ Sabtu, 12 Desember 2026
-> ⏰ 10.00 WIB
-> 📍 Javara Store Kemang, Jakarta Selatan
-> 👥 Kuota 50 peserta
-> 
-> 📝 Daftar di sini: https://javara-events.web.app/events/evt_uji_004
-> 
-> #BincangGiziPanganLokal #EdukasiGizi #PanganLokal #JavaraIndonesia
-
-Prompt gambar 4:5:
-
-> Create a background image for an Instagram promotion of an event held by Javara, an Indonesian social enterprise that brings local and heritage foods from small farmers and indigenous communities across Indonesia (spices, heirloom rice, forest honey, palm sugar, fermented foods) to its store in Kemang, Jakarta.
-> 
-> Format: portrait 4:5 Instagram feed post.
-> 
-> What the event is about (use it only to choose the subject matter): Bincang Gizi: Pangan Lokal untuk Keluarga (Edukasi Gizi)
-> 
-> Composition (follow strictly, the empty areas are reserved for text added later):
-> Editorial overhead-angled warm food photography. Keep top 38% very dark, moody, clean negative space fading into deep shadow for typography. Place hero dish, woven basket, or heritage ingredients strictly between 42% and 82% vertical height. Dark rustic wooden or stone surface along bottom 18%.
-> The percentages above are measured from the top of the frame and only describe where things go. Do not draw them: no guide lines, rulers, grids, markers or percentage labels. Empty or dark areas must be part of the same photographed scene (shadowed wall, background falling into darkness) and blend gradually into the subject, never a flat band, block or hard horizontal edge.
-> 
-> Look and feel: warm, natural, artisanal and rooted in Indonesian food culture. Natural materials such as wood, woven bamboo, banana leaves, clay and stone. Soft natural light. Food, ingredients, tools and settings only; no recognisable faces, no plastic packaging, no brand names.
-> 
-> This image is only a background: a designer adds the event text afterwards, so the image must not contain any written words, numbers, signs, labels or captions.
-> 
-> Never include: text, letters, typography, logos, watermarks, bright top background, cluttered top edge, white borders, frames.
-> 
-
-| Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
-| --- | --- | --- | --- | --- | --- |
-| Penilai 1 |  |  |  |  |  |
-| Penilai 2 |  |  |  |  |  |
-
-## Event 5: Workshop Membuat Sambal Fermentasi
-
-- Tema: Kuliner & Fermentasi
-- Deskripsi: Praktik membuat sambal fermentasi dari cabai dan bahan segar petani.
-- Kolaborator: Chef Budi Santoso
-- Kuota: 20 peserta
-
-Caption (template lokal):
-
-> Yuk, ikuti Workshop Membuat Sambal Fermentasi bersama Chef Budi Santoso di Javara Store Kemang, Jakarta Selatan.
-> 
-> Praktik membuat sambal fermentasi dari cabai dan bahan segar petani.
-> 
-> 🗓️ Sabtu, 12 Desember 2026
-> ⏰ 10.00 WIB
-> 📍 Javara Store Kemang, Jakarta Selatan
-> 👥 Kuota 20 peserta
-> 
-> 📝 Daftar di sini: https://javara-events.web.app/events/evt_uji_005
-> 
-> #WorkshopMembuatSambalFermentasi #KulinerFermentasi #PanganLokal #JavaraIndonesia
-
-Prompt gambar 4:5:
-
-> Create a background image for an Instagram promotion of an event held by Javara, an Indonesian social enterprise that brings local and heritage foods from small farmers and indigenous communities across Indonesia (spices, heirloom rice, forest honey, palm sugar, fermented foods) to its store in Kemang, Jakarta.
-> 
-> Format: portrait 4:5 Instagram feed post.
-> 
-> What the event is about (use it only to choose the subject matter): Workshop Membuat Sambal Fermentasi (Kuliner & Fermentasi)
-> 
-> Composition (follow strictly, the empty areas are reserved for text added later):
-> Editorial overhead-angled warm food photography. Keep top 38% very dark, moody, clean negative space fading into deep shadow for typography. Place hero dish, woven basket, or heritage ingredients strictly between 42% and 82% vertical height. Dark rustic wooden or stone surface along bottom 18%.
-> The percentages above are measured from the top of the frame and only describe where things go. Do not draw them: no guide lines, rulers, grids, markers or percentage labels. Empty or dark areas must be part of the same photographed scene (shadowed wall, background falling into darkness) and blend gradually into the subject, never a flat band, block or hard horizontal edge.
-> 
-> Look and feel: warm, natural, artisanal and rooted in Indonesian food culture. Natural materials such as wood, woven bamboo, banana leaves, clay and stone. Soft natural light. Food, ingredients, tools and settings only; no recognisable faces, no plastic packaging, no brand names.
-> 
-> This image is only a background: a designer adds the event text afterwards, so the image must not contain any written words, numbers, signs, labels or captions.
-> 
-> Never include: text, letters, typography, logos, watermarks, bright top background, cluttered top edge, white borders, frames.
-> 
-
-| Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
-| --- | --- | --- | --- | --- | --- |
-| Penilai 1 |  |  |  |  |  |
-| Penilai 2 |  |  |  |  |  |
-
-## Event 6: Festival Kolaborasi UMKM Pangan
-
-- Tema: Festival & Kolaborasi
-- Deskripsi: Festival kolaborasi UMKM pangan lokal dengan bazar dan demo masak.
-- Kolaborator: Asosiasi UMKM Jakarta Selatan
-- Kuota: 200 peserta
-
-Caption (template lokal):
-
-> Yuk, ikuti Festival Kolaborasi UMKM Pangan bersama Asosiasi UMKM Jakarta Selatan di Javara Store Kemang, Jakarta Selatan.
-> 
-> Festival kolaborasi UMKM pangan lokal dengan bazar dan demo masak.
-> 
-> 🗓️ Sabtu, 12 Desember 2026
-> ⏰ 10.00 WIB
-> 📍 Javara Store Kemang, Jakarta Selatan
-> 👥 Kuota 200 peserta
-> 
-> 📝 Daftar di sini: https://javara-events.web.app/events/evt_uji_006
-> 
-> #FestivalKolaborasiUMKMPangan #FestivalKolaborasi #PanganLokal #JavaraIndonesia
-
-Prompt gambar 4:5:
-
-> Create a background image for an Instagram promotion of an event held by Javara, an Indonesian social enterprise that brings local and heritage foods from small farmers and indigenous communities across Indonesia (spices, heirloom rice, forest honey, palm sugar, fermented foods) to its store in Kemang, Jakarta.
-> 
-> Format: portrait 4:5 Instagram feed post.
-> 
-> What the event is about (use it only to choose the subject matter): Festival Kolaborasi UMKM Pangan (Festival & Kolaborasi)
-> 
-> Composition (follow strictly, the empty areas are reserved for text added later):
-> Vibrant warm editorial photography of Indonesian culinary gathering, artisan products, or cooking scene. Frame all primary subjects strictly within the top 58% of the canvas. The bottom 42% will be covered by a solid graphic panel, so place no key subjects in the lower area.
-> The percentages above are measured from the top of the frame and only describe where things go. Do not draw them: no guide lines, rulers, grids, markers or percentage labels. Empty or dark areas must be part of the same photographed scene (shadowed wall, background falling into darkness) and blend gradually into the subject, never a flat band, block or hard horizontal edge.
-> 
-> Look and feel: warm, natural, artisanal and rooted in Indonesian food culture. Natural materials such as wood, woven bamboo, banana leaves, clay and stone. Soft natural light. Food, ingredients, tools and settings only; no recognisable faces, no plastic packaging, no brand names.
-> 
-> This image is only a background: a designer adds the event text afterwards, so the image must not contain any written words, numbers, signs, labels or captions.
-> 
-> Never include: text, letters, logos, watermarks, key subjects at bottom edge.
-> 
-
-| Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
-| --- | --- | --- | --- | --- | --- |
-| Penilai 1 |  |  |  |  |  |
-| Penilai 2 |  |  |  |  |  |
-
-## Event 7: Kelas Barista Kopi Nusantara
-
-- Tema: Kopi
-- Deskripsi: Belajar teknik seduh kopi tubruk dan pour over dari biji kopi Nusantara.
-- Kolaborator: Barista Andi Pratama
-- Kuota: 15 peserta
-
-Caption (template lokal):
-
-> Yuk, ikuti Kelas Barista Kopi Nusantara bersama Barista Andi Pratama di Javara Store Kemang, Jakarta Selatan.
-> 
-> Belajar teknik seduh kopi tubruk dan pour over dari biji kopi Nusantara.
-> 
-> 🗓️ Sabtu, 12 Desember 2026
-> ⏰ 10.00 WIB
-> 📍 Javara Store Kemang, Jakarta Selatan
-> 👥 Kuota 15 peserta
-> 
-> 📝 Daftar di sini: https://javara-events.web.app/events/evt_uji_007
-> 
-> #KelasBaristaKopiNusantara #Kopi #PanganLokal #JavaraIndonesia
-
-Prompt gambar 4:5:
-
-> Create a background image for an Instagram promotion of an event held by Javara, an Indonesian social enterprise that brings local and heritage foods from small farmers and indigenous communities across Indonesia (spices, heirloom rice, forest honey, palm sugar, fermented foods) to its store in Kemang, Jakarta.
-> 
-> Format: portrait 4:5 Instagram feed post.
-> 
-> What the event is about (use it only to choose the subject matter): Kelas Barista Kopi Nusantara
-> 
-> Composition (follow strictly, the empty areas are reserved for text added later):
-> Editorial overhead-angled warm food photography. Keep top 38% very dark, moody, clean negative space fading into deep shadow for typography. Place hero dish, woven basket, or heritage ingredients strictly between 42% and 82% vertical height. Dark rustic wooden or stone surface along bottom 18%.
-> The percentages above are measured from the top of the frame and only describe where things go. Do not draw them: no guide lines, rulers, grids, markers or percentage labels. Empty or dark areas must be part of the same photographed scene (shadowed wall, background falling into darkness) and blend gradually into the subject, never a flat band, block or hard horizontal edge.
-> 
-> Look and feel: warm, natural, artisanal and rooted in Indonesian food culture. Natural materials such as wood, woven bamboo, banana leaves, clay and stone. Soft natural light. Food, ingredients, tools and settings only; no recognisable faces, no plastic packaging, no brand names.
-> 
-> This image is only a background: a designer adds the event text afterwards, so the image must not contain any written words, numbers, signs, labels or captions.
-> 
-> Never include: text, letters, typography, logos, watermarks, bright top background, cluttered top edge, white borders, frames.
-> 
-
-| Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
-| --- | --- | --- | --- | --- | --- |
-| Penilai 1 |  |  |  |  |  |
-| Penilai 2 |  |  |  |  |  |
-
-## Event 8: Demo Masak Sayur Organik Musiman
-
-- Tema: Kuliner Sehat
-- Deskripsi: Demo memasak sayur organik musiman dari kebun mitra Javara.
-- Kolaborator: Chef Ratna Wijaya
-- Kuota: 40 peserta
-
-Caption (template lokal):
-
-> Yuk, ikuti Demo Masak Sayur Organik Musiman bersama Chef Ratna Wijaya di Javara Store Kemang, Jakarta Selatan.
-> 
-> Demo memasak sayur organik musiman dari kebun mitra Javara.
-> 
-> 🗓️ Sabtu, 12 Desember 2026
-> ⏰ 10.00 WIB
-> 📍 Javara Store Kemang, Jakarta Selatan
-> 👥 Kuota 40 peserta
-> 
-> 📝 Daftar di sini: https://javara-events.web.app/events/evt_uji_008
-> 
-> #DemoMasakSayurOrganik #KulinerSehat #PanganLokal #JavaraIndonesia
-
-Prompt gambar 4:5:
-
-> Create a background image for an Instagram promotion of an event held by Javara, an Indonesian social enterprise that brings local and heritage foods from small farmers and indigenous communities across Indonesia (spices, heirloom rice, forest honey, palm sugar, fermented foods) to its store in Kemang, Jakarta.
-> 
-> Format: portrait 4:5 Instagram feed post.
-> 
-> What the event is about (use it only to choose the subject matter): Demo Masak Sayur Organik Musiman (Kuliner Sehat)
-> 
-> Composition (follow strictly, the empty areas are reserved for text added later):
-> Editorial overhead-angled warm food photography. Keep top 38% very dark, moody, clean negative space fading into deep shadow for typography. Place hero dish, woven basket, or heritage ingredients strictly between 42% and 82% vertical height. Dark rustic wooden or stone surface along bottom 18%.
-> The percentages above are measured from the top of the frame and only describe where things go. Do not draw them: no guide lines, rulers, grids, markers or percentage labels. Empty or dark areas must be part of the same photographed scene (shadowed wall, background falling into darkness) and blend gradually into the subject, never a flat band, block or hard horizontal edge.
-> 
-> Look and feel: warm, natural, artisanal and rooted in Indonesian food culture. Natural materials such as wood, woven bamboo, banana leaves, clay and stone. Soft natural light. Food, ingredients, tools and settings only; no recognisable faces, no plastic packaging, no brand names.
-> 
-> This image is only a background: a designer adds the event text afterwards, so the image must not contain any written words, numbers, signs, labels or captions.
-> 
-> Never include: text, letters, typography, logos, watermarks, bright top background, cluttered top edge, white borders, frames.
-> 
-
-| Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
-| --- | --- | --- | --- | --- | --- |
-| Penilai 1 |  |  |  |  |  |
-| Penilai 2 |  |  |  |  |  |
-
-## Event 9: Workshop Mengolah Singkong Jadi Kudapan
-
-- Tema: Pangan Lokal
-- Deskripsi: Mengolah singkong menjadi kudapan modern tanpa menghilangkan cita rasa asli.
-- Kolaborator: Ibu Lastri Handayani
-- Kuota: 25 peserta
-
-Caption (template lokal):
-
-> Yuk, ikuti Workshop Mengolah Singkong Jadi Kudapan bersama Ibu Lastri Handayani di Javara Store Kemang, Jakarta Selatan.
-> 
-> Mengolah singkong menjadi kudapan modern tanpa menghilangkan cita rasa asli.
-> 
-> 🗓️ Sabtu, 12 Desember 2026
-> ⏰ 10.00 WIB
-> 📍 Javara Store Kemang, Jakarta Selatan
-> 👥 Kuota 25 peserta
-> 
-> 📝 Daftar di sini: https://javara-events.web.app/events/evt_uji_009
-> 
-> #WorkshopMengolahSingkongJadi #PanganLokal #JavaraIndonesia
-
-Prompt gambar 4:5:
-
-> Create a background image for an Instagram promotion of an event held by Javara, an Indonesian social enterprise that brings local and heritage foods from small farmers and indigenous communities across Indonesia (spices, heirloom rice, forest honey, palm sugar, fermented foods) to its store in Kemang, Jakarta.
-> 
-> Format: portrait 4:5 Instagram feed post.
-> 
-> What the event is about (use it only to choose the subject matter): Workshop Mengolah Singkong Jadi Kudapan (Pangan Lokal)
-> 
-> Composition (follow strictly, the empty areas are reserved for text added later):
-> Editorial overhead-angled warm food photography. Keep top 38% very dark, moody, clean negative space fading into deep shadow for typography. Place hero dish, woven basket, or heritage ingredients strictly between 42% and 82% vertical height. Dark rustic wooden or stone surface along bottom 18%.
-> The percentages above are measured from the top of the frame and only describe where things go. Do not draw them: no guide lines, rulers, grids, markers or percentage labels. Empty or dark areas must be part of the same photographed scene (shadowed wall, background falling into darkness) and blend gradually into the subject, never a flat band, block or hard horizontal edge.
-> 
-> Look and feel: warm, natural, artisanal and rooted in Indonesian food culture. Natural materials such as wood, woven bamboo, banana leaves, clay and stone. Soft natural light. Food, ingredients, tools and settings only; no recognisable faces, no plastic packaging, no brand names.
-> 
-> This image is only a background: a designer adds the event text afterwards, so the image must not contain any written words, numbers, signs, labels or captions.
-> 
-> Never include: text, letters, typography, logos, watermarks, bright top background, cluttered top edge, white borders, frames.
-> 
-
-| Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
-| --- | --- | --- | --- | --- | --- |
-| Penilai 1 |  |  |  |  |  |
-| Penilai 2 |  |  |  |  |  |
-
-## Event 10: Bazar Produk Petani & Komunitas
-
-- Tema: Pasar & Komunitas
-- Deskripsi: Bazar produk petani dan komunitas pangan lokal di area toko.
-- Kolaborator: Komunitas Pangan Lokal Kemang
-- Kuota: 150 peserta
-
-Caption (template lokal):
-
-> Yuk, ikuti Bazar Produk Petani & Komunitas bersama Komunitas Pangan Lokal Kemang di Javara Store Kemang, Jakarta Selatan.
-> 
-> Bazar produk petani dan komunitas pangan lokal di area toko.
-> 
-> 🗓️ Sabtu, 12 Desember 2026
-> ⏰ 10.00 WIB
-> 📍 Javara Store Kemang, Jakarta Selatan
-> 👥 Kuota 150 peserta
-> 
-> 📝 Daftar di sini: https://javara-events.web.app/events/evt_uji_010
-> 
-> #BazarProdukPetaniKomunitas #PasarKomunitas #PanganLokal #JavaraIndonesia
-
-Prompt gambar 4:5:
-
-> Create a background image for an Instagram promotion of an event held by Javara, an Indonesian social enterprise that brings local and heritage foods from small farmers and indigenous communities across Indonesia (spices, heirloom rice, forest honey, palm sugar, fermented foods) to its store in Kemang, Jakarta.
-> 
-> Format: portrait 4:5 Instagram feed post.
-> 
-> What the event is about (use it only to choose the subject matter): Bazar Produk Petani & Komunitas (Pasar & Komunitas)
-> 
-> Composition (follow strictly, the empty areas are reserved for text added later):
-> Warm flat-textured cream parchment (#FAF4E6) paper background. Hand-painted gouache botanical illustration of Indonesian spices, heritage grains, and tropical leaves arranged as a centered wreath strictly inside the middle 30% to 76% of the frame. Keep top 28% and bottom 22% completely empty clean cream paper for typography.
-> The percentages above are measured from the top of the frame and only describe where things go. Do not draw them: no guide lines, rulers, grids, markers or percentage labels. Empty or dark areas must be part of the same photographed scene (shadowed wall, background falling into darkness) and blend gradually into the subject, never a flat band, block or hard horizontal edge.
-> 
-> Look and feel: warm, natural, artisanal and rooted in Indonesian food culture. Natural materials such as wood, woven bamboo, banana leaves, clay and stone. Soft natural light. Food, ingredients, tools and settings only; no recognisable faces, no plastic packaging, no brand names.
-> 
-> This image is only a background: a designer adds the event text afterwards, so the image must not contain any written words, numbers, signs, labels or captions.
-> 
-> Never include: text, letters, typography, logos, dark background, photorealistic shadows, busy top edge, busy bottom edge.
-> 
-
-| Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
-| --- | --- | --- | --- | --- | --- |
-| Penilai 1 |  |  |  |  |  |
-| Penilai 2 |  |  |  |  |  |
+**Ambang lulus:** rata-rata setiap kriteria **≥ 4.0**, dan **tidak ada skor Ketepatan di bawah 4**.
 
 ## Rekap
 
-| Event | Rata-rata Penilai 1 | Rata-rata Penilai 2 | Rata-rata akhir |
-| --- | --- | --- | --- |
-| 1. Workshop Fermentasi Pangan Nusantara |  |  |  |
-| 2. Kelas Memasak Rendang Sapi Tradisional |  |  |  |
-| 3. Pasar Petani Javara: Panen Raya Kopi |  |  |  |
-| 4. Bincang Gizi: Pangan Lokal untuk Keluarga |  |  |  |
-| 5. Workshop Membuat Sambal Fermentasi |  |  |  |
-| 6. Festival Kolaborasi UMKM Pangan |  |  |  |
-| 7. Kelas Barista Kopi Nusantara |  |  |  |
-| 8. Demo Masak Sayur Organik Musiman |  |  |  |
-| 9. Workshop Mengolah Singkong Jadi Kudapan |  |  |  |
-| 10. Bazar Produk Petani & Komunitas |  |  |  |
+<!-- REKAP:START -->
+Skor terisi: 20 dari 20 baris (10 event × 2 penilai).
+
+| Kriteria | Rata-rata | Ambang | Hasil |
+|---|---|---|---|
+| Ketepatan | 4.95 | ≥ 4.0 | Lulus |
+| Kelengkapan | 5.00 | ≥ 4.0 | Lulus |
+| Keterbacaan | 4.45 | ≥ 4.0 | Lulus |
+| Layout & rasio | 4.45 | ≥ 4.0 | Lulus |
+| Ketepatan terendah | 4 | ≥ 4 | Lulus |
+
+| Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio |
+|---|---|---|---|---|
+| Naufal Falah Abdurrazaq | 5.00 | 5.00 | 4.50 | 4.90 |
+| Aminadab Yunus | 4.90 | 5.00 | 4.40 | 4.00 |
+
+Selisih skor antarpenilai lebih dari 1 poin: 1 kasus: Event 10: Kolaborasi Penenun Ikat & Perajin Bambu Flores (Layout & rasio)
+
+**Kesimpulan: LULUS ambang.**
+<!-- REKAP:END -->
+
+## Event 1: Workshop Fermentasi Pangan Nusantara
+
+**Data event (acuan ketepatan):**
+
+- Tema: Kuliner & Fermentasi
+- Waktu: Minggu, 27 Desember 2026, 10.00 WIB
+- Lokasi: Javara Store Kemang, Jakarta Selatan
+- Kolaborator: Chef Budi & Komunitas Pangan Lokal
+- Kuota: 30 peserta
+- Deskripsi admin: Belajar membuat tempe, tape, dan kombucha dari bahan lokal Indonesia. Peserta membawa pulang starter fermentasi.
+- Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_001
+- Layout poster: `V1_EDITORIAL_DARK`
+
+**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
+
+**Caption:**
+
+> Sudahkah kamu mencoba menjelajahi kekayaan rasa dari proses fermentasi tradisional Nusantara? 🌿
+>
+> Dalam Workshop Fermentasi Pangan Nusantara bersama Chef Budi & Komunitas Pangan Lokal, peserta akan belajar membuat tempe, tape, dan kombucha dari bahan lokal Indonesia, serta membawa pulang starter fermentasi.
+>
+> Seni mengolah pangan lokal ini adalah warisan pengetahuan leluhur yang patut kita lestarikan.
+>
+> 🗓️ Minggu, 27 Desember 2026
+> ⏰ 10.00 WIB
+> 📍 Javara Store Kemang, Jakarta Selatan
+> 👥 Kuota 30 orang
+>
+> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_001
+>
+> Sampai jumpa di Javara Culture!
+>
+> #WorkshopFermentasiPanganNusantara #KulinerDanFermentasi #PanganLokal #JavaraCulture #JavaraIndonesia
+
+Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
+
+**Poster:**
+
+| Feed 4:5 | Story 9:16 |
+|---|---|
+| <a href="promo_output/evt_uji_001/poster_4x5.jpg"><img src="promo_output/evt_uji_001/poster_4x5.jpg" width="320"></a> | <a href="promo_output/evt_uji_001/poster_9x16.jpg"><img src="promo_output/evt_uji_001/poster_9x16.jpg" width="225"></a> |
+
+**Skor:**
+
+| Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
+|---|---|---|---|---|---|
+| Naufal Falah Abdurrazaq | 5 | 5 | 4 | 5 | Teks cukup terbaca, ilustrasi bisa ditingkatkan agar lebih khas dengan kegiatannya |
+| Aminadab Yunus | 5 | 5 | 5 | 5 | Caption dan kedua poster tepat serta lengkap; teks kontras dan terbaca jelas di kedua rasio. |
+
+## Event 2: Pasar Petani Organik Akhir Pekan
+
+**Data event (acuan ketepatan):**
+
+- Tema: Komunitas Petani
+- Waktu: Sabtu, 9 Januari 2027, 08.00 WIB
+- Lokasi: Javara Store Kemang, Jakarta Selatan
+- Kolaborator: Jaringan Petani Organik Jawa Barat
+- Kuota: 150 peserta
+- Deskripsi admin: Belanja langsung dari petani organik mitra Javara: beras heirloom, rempah, madu hutan, dan sayur segar. Ada sesi cicip dan cerita asal-usul bahan.
+- Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_002
+- Layout poster: `V3_BOTANICAL_LIGHT`
+
+**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
+
+**Caption:**
+
+> Sudahkah kamu tahu dari mana bahan makananmu berasal? 🌿
+>
+> Pasar Petani Organik Akhir Pekan menghadirkan Jaringan Petani Organik Jawa Barat di Javara Store Kemang. Belanja langsung dari petani organik mitra Javara mulai dari beras heirloom, rempah, madu hutan, hingga sayur segar, serta ikuti sesi cicip dan cerita asal-usul bahan.
+>
+> Setiap bahan pangan membawa cerita tentang dedikasi petani lokal yang merawat tanah Nusantara.
+>
+> 🗓️ Sabtu, 9 Januari 2027
+> ⏰ 08.00 WIB
+> 📍 Javara Store Kemang, Jakarta Selatan
+> 👥 Kuota 150 peserta
+>
+> 📝 Pendaftaran dan info lengkap di sini: https://asah-a26-cs286.web.app/events/evt_uji_002
+>
+> Mari merapat dan dukung petani lokal akhir pekan ini!
+>
+> #PasarPetaniOrganik #PetaniLokal #OrganikIndonesia #PanganLokal #JavaraIndonesia
+
+Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
+
+**Poster:**
+
+| Feed 4:5 | Story 9:16 |
+|---|---|
+| <a href="promo_output/evt_uji_002/poster_4x5.jpg"><img src="promo_output/evt_uji_002/poster_4x5.jpg" width="320"></a> | <a href="promo_output/evt_uji_002/poster_9x16.jpg"><img src="promo_output/evt_uji_002/poster_9x16.jpg" width="225"></a> |
+
+**Skor:**
+
+| Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
+|---|---|---|---|---|---|
+| Naufal Falah Abdurrazaq | 5 | 5 | 4 | 5 | Ada sedikit bagian teks yang overlapping dengan ilustrasi |
+| Aminadab Yunus | 5 | 5 | 5 | 5 | Data tepat dan lengkap; background botanikal sesuai tema dan teks mudah dibaca di kedua rasio. |
+
+## Event 3: Festival Kolaborasi Rasa Nusantara
+
+**Data event (acuan ketepatan):**
+
+- Tema: Festival Kuliner
+- Waktu: Sabtu, 23 Januari 2027, 15.00 WIB
+- Lokasi: M Bloc Space, Jakarta Selatan
+- Kolaborator: Kolektif Chef Muda Jakarta
+- Kuota: 200 peserta
+- Deskripsi admin: Kolaborasi chef muda dan produsen pangan lokal menyajikan menu dari rempah dan biji-bijian Nusantara. Termasuk demo masak dan talkshow pangan berkelanjutan.
+- Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_003
+- Layout poster: `V4_SPLIT_PANEL`
+
+**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
+
+**Caption:**
+
+> Sudah siap merayakan kekayaan rasa dari berbagai penjuru Nusantara sore ini? 🌿
+>
+> Festival Kolaborasi Rasa Nusantara menghadirkan kolaborasi antara Kolektif Chef Muda Jakarta dan produsen pangan lokal untuk menyajikan menu dari rempah dan biji-bijian Nusantara. Selama acara, kamu bisa mengikuti demo masak dan talkshow pangan berkelanjutan.
+>
+> Setiap bahan yang diolah membawa kisah dari tangan para petani lokal yang merawat keragaman pangan negeri.
+>
+> 🗓️ Sabtu, 23 Januari 2027
+> ⏰ 15.00 WIB
+> 📍 M Bloc Space, Jakarta Selatan
+> 👥 Kuota 200 peserta
+>
+> 📝 Amankan kursimu di sini: https://asah-a26-cs286.web.app/events/evt_uji_003
+>
+> Ingin tahu lebih banyak tentang ragam pangan lokal? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
+>
+> #FestivalKolaborasiRasaNusantara #RasaNusantara #FestivalKuliner #PanganLokal #JavaraIndonesia
+
+Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
+
+**Poster:**
+
+| Feed 4:5 | Story 9:16 |
+|---|---|
+| <a href="promo_output/evt_uji_003/poster_4x5.jpg"><img src="promo_output/evt_uji_003/poster_4x5.jpg" width="320"></a> | <a href="promo_output/evt_uji_003/poster_9x16.jpg"><img src="promo_output/evt_uji_003/poster_9x16.jpg" width="225"></a> |
+
+**Skor:**
+
+| Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
+|---|---|---|---|---|---|
+| Naufal Falah Abdurrazaq | 5 | 5 | 5 | 5 | Caption sudah merepresentasikan sepenuhnya kegiatan yang disusun oleh admin pada deskripsi event |
+| Aminadab Yunus | 4 | 5 | 5 | 4 | Data inti tepat dan lengkap, tetapi caption menyebut "sore ini" untuk event mendatang; story menyisakan ruang kosong besar di bawah. |
+
+## Event 4: Mengenal Varietas Beras Warisan Nusantara
+
+**Data event (acuan ketepatan):**
+
+- Tema: learn
+- Waktu: Sabtu, 16 Januari 2027, 10.00 WIB
+- Lokasi: Javara Store Kemang, Jakarta Selatan
+- Kolaborator: Asosiasi Petani Organik Jawa Barat
+- Kuota: 40 peserta
+- Deskripsi admin: Kelas singkat mengenal beras merah, beras hitam, dan beras heirloom dari berbagai daerah: asal-usul, cara tanam, dan cara memasaknya agar teksturnya pas.
+- Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_004
+- Layout poster: `V1_EDITORIAL_DARK`
+
+**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
+
+**Caption:**
+
+> Sudahkah kamu tahu ragam beras lokal yang ada di Nusantara? 🌾
+>
+> Mengenal Varietas Beras Warisan Nusantara bersama Asosiasi Petani Organik Jawa Barat mengajakmu mengikuti kelas singkat mengenal beras merah, beras hitam, dan beras heirloom dari berbagai daerah. Kamu akan belajar tentang asal-usul, cara tanam, hingga cara memasaknya agar teksturnya pas.
+>
+> Setiap butir beras heirloom membawa cerita tentang tradisi dan tangan-tangan petani lokal yang merawatnya.
+>
+> 🗓️ Sabtu, 16 Januari 2027
+> ⏰ 10.00 WIB
+> 📍 Javara Store Kemang, Jakarta Selatan
+> 👥 Kuota 40 peserta
+>
+> 📝 Segera daftar di link berikut sebelum penuh: https://asah-a26-cs286.web.app/events/evt_uji_004
+>
+> Sampai jumpa di kelas!
+>
+> #MengenalBerasWarisan #BerasHeirloom #PetaniLokal #PanganWarisan #JavaraIndonesia
+
+Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
+
+**Poster:**
+
+| Feed 4:5 | Story 9:16 |
+|---|---|
+| <a href="promo_output/evt_uji_004/poster_4x5.jpg"><img src="promo_output/evt_uji_004/poster_4x5.jpg" width="320"></a> | <a href="promo_output/evt_uji_004/poster_9x16.jpg"><img src="promo_output/evt_uji_004/poster_9x16.jpg" width="225"></a> |
+
+**Skor:**
+
+| Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
+|---|---|---|---|---|---|
+| Naufal Falah Abdurrazaq | 5 | 5 | 5 | 5 | Background pada posisi teks diletakkan sudah cukup gelap sehingga cukup kontras untuk dibaca |
+| Aminadab Yunus | 5 | 5 | 4 | 4 | Data tepat dan lengkap; footer story kecil di atas nampan anyaman dan area bawah gelap cukup luas. |
+
+## Event 5: Cerita Hutan Sagu Papua
+
+**Data event (acuan ketepatan):**
+
+- Tema: learn
+- Waktu: Sabtu, 30 Januari 2027, 14.00 WIB
+- Lokasi: Rumah Budaya Nusantara, Jakarta Pusat
+- Kolaborator: Yayasan Pangan Lestari Papua
+- Kuota: 60 peserta
+- Deskripsi admin: Sesi berbagi tentang hutan sagu di Papua, peran masyarakat adat dalam menjaganya, dan olahan sagu sebagai pangan pokok. Ditutup dengan cicip papeda.
+- Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_005
+- Layout poster: `V2_ATMOSPHERIC_CENTER`
+
+**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
+
+**Caption:**
+
+> Seberapa jauh kamu mengenal sagu sebagai pangan pokok Nusantara? 🌿
+>
+> Cerita Hutan Sagu Papua bersama Yayasan Pangan Lestari Papua mengajak kamu mengikuti sesi berbagi tentang hutan sagu di Papua, peran masyarakat adat dalam menjaganya, dan olahan sagu sebagai pangan pokok. Sesi ini ditutup dengan cicip papeda.
+>
+> Menjaga pangan lokal berarti menghargai pengetahuan masyarakat adat yang telah merawat bumi turun-temurun.
+>
+> 🗓️ Sabtu, 30 Januari 2027
+> ⏰ 14.00 WIB
+> 📍 Rumah Budaya Nusantara, Jakarta Pusat
+> 👥 Kuota 60 peserta
+>
+> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_005
+>
+> Ingin tahu lebih banyak tentang ragam pangan Nusantara? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
+>
+> #CeritaHutanSaguPapua #SaguPapua #PanganLokal #IndigenousKnowledge #JavaraIndonesia
+
+Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
+
+**Poster:**
+
+| Feed 4:5 | Story 9:16 |
+|---|---|
+| <a href="promo_output/evt_uji_005/poster_4x5.jpg"><img src="promo_output/evt_uji_005/poster_4x5.jpg" width="320"></a> | <a href="promo_output/evt_uji_005/poster_9x16.jpg"><img src="promo_output/evt_uji_005/poster_9x16.jpg" width="225"></a> |
+
+**Skor:**
+
+| Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
+|---|---|---|---|---|---|
+| Naufal Falah Abdurrazaq | 5 | 5 | 4 | 5 | Teks Javara sedikit kurang terbaca, dan teks "kelas & belajar" kurang kontras dengan background |
+| Aminadab Yunus | 5 | 5 | 4 | 5 | Data tepat dan lengkap, layout rapi; footer poster berada di atas latar ramai sehingga perlu perhatian ekstra. |
+
+## Event 6: Kelas Meracik Sambal Rempah Nusantara
+
+**Data event (acuan ketepatan):**
+
+- Tema: workshop_tasting
+- Waktu: Sabtu, 6 Februari 2027, 11.00 WIB
+- Lokasi: Javara Store Kemang, Jakarta Selatan
+- Kolaborator: -
+- Kuota: 25 peserta
+- Deskripsi admin: Praktik membuat tiga sambal khas daerah dengan cabai, garam laut, dan rempah pilihan, lalu mencicipinya bersama nasi hangat.
+- Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_006
+- Layout poster: `V1_EDITORIAL_DARK`
+
+**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
+
+**Caption:**
+
+> Siapa di sini yang selalu kurang kalau makan tanpa sambal? 🌶️
+>
+> Kelas Meracik Sambal Rempah Nusantara mengajakmu praktik membuat tiga sambal khas daerah dengan cabai, garam laut, dan rempah pilihan, lalu mencicipinya bersama nasi hangat.
+>
+> Setiap ulekan menyimpan cerita kekayaan rempah dari berbagai penjuru Nusantara.
+>
+> 🗓️ Sabtu, 6 Februari 2027
+> ⏰ 11.00 WIB
+> 📍 Javara Store Kemang, Jakarta Selatan
+> 👥 Kuota 25 peserta
+>
+> 📝 Segera daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_006
+>
+> Sampai jumpa di Kemang!
+>
+> #KelasMeracikSambal #SambalNusantara #PanganLokal #JavaraCulture #JavaraIndonesia
+
+Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · tautan daftar ✅
+
+**Poster:**
+
+| Feed 4:5 | Story 9:16 |
+|---|---|
+| <a href="promo_output/evt_uji_006/poster_4x5.jpg"><img src="promo_output/evt_uji_006/poster_4x5.jpg" width="320"></a> | <a href="promo_output/evt_uji_006/poster_9x16.jpg"><img src="promo_output/evt_uji_006/poster_9x16.jpg" width="225"></a> |
+
+**Skor:**
+
+| Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
+|---|---|---|---|---|---|
+| Naufal Falah Abdurrazaq | 5 | 5 | 5 | 5 |  |
+| Aminadab Yunus | 5 | 5 | 4 | 4 | Data tepat dan lengkap; lokasi pada story membungkus dua baris dan area bawah gelap kosong cukup luas. |
+
+## Event 7: Tasting Session: Cokelat Artisan Papua & Flores
+
+**Data event (acuan ketepatan):**
+
+- Tema: eat
+- Waktu: Sabtu, 13 Februari 2027, 16.00 WIB
+- Lokasi: Javara Store Kemang, Jakarta Selatan
+- Kolaborator: Komunitas Slow Food Indonesia
+- Kuota: 50 peserta
+- Deskripsi admin: Mencicipi cokelat single origin dari Papua dan Flores, mengenali perbedaan rasa dari tiap daerah, dan memadukannya dengan kopi lokal.
+- Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_007
+- Layout poster: `V1_EDITORIAL_DARK`
+
+**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
+
+**Caption:**
+
+> Pernahkah kamu merasakan perbedaan rasa cokelat dari tanah yang berbeda? 🍫
+>
+> Dalam Tasting Session: Cokelat Artisan Papua & Flores bersama Komunitas Slow Food Indonesia, kita akan mencicipi cokelat single origin dari Papua dan Flores. Kamu bisa mengenali perbedaan rasa dari tiap daerah sekaligus memadukannya dengan kopi lokal.
+>
+> Setiap biji kakao menyimpan cerita tentang petani yang merawatnya dengan penuh ketulusan.
+>
+> 🗓️ Sabtu, 13 Februari 2027
+> ⏰ 16.00 WIB
+> 📍 Javara Store Kemang, Jakarta Selatan
+> 👥 Kuota 50 peserta
+>
+> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_007
+>
+> Sampai jumpa di Javara Store Kemang!
+>
+> #TastingSession #CokelatArtisan #CokelatPapuaFlores #KulinerNusantara #JavaraIndonesia
+
+Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
+
+**Poster:**
+
+| Feed 4:5 | Story 9:16 |
+|---|---|
+| <a href="promo_output/evt_uji_007/poster_4x5.jpg"><img src="promo_output/evt_uji_007/poster_4x5.jpg" width="320"></a> | <a href="promo_output/evt_uji_007/poster_9x16.jpg"><img src="promo_output/evt_uji_007/poster_9x16.jpg" width="225"></a> |
+
+**Skor:**
+
+| Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
+|---|---|---|---|---|---|
+| Naufal Falah Abdurrazaq | 5 | 5 | 5 | 5 |  |
+| Aminadab Yunus | 5 | 5 | 4 | 4 | Data tepat dan lengkap; nama kolaborator pada story kecil di atas latar cokelat dan daun, area bawah kosong. |
+
+## Event 8: Jamuan Long Table Rasa Flores
+
+**Data event (acuan ketepatan):**
+
+- Tema: eat
+- Waktu: Sabtu, 20 Februari 2027, 18.00 WIB
+- Lokasi: Taman Langsat, Jakarta Selatan
+- Kolaborator: Chef Rina & Dapur Flores
+- Kuota: 40 peserta
+- Deskripsi admin: Makan malam bersama di satu meja panjang dengan menu dari bahan pangan Flores: jagung titi, sorgum, ikan bakar, dan kopi Bajawa.
+- Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_008
+- Layout poster: `V2_ATMOSPHERIC_CENTER`
+
+**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
+
+**Caption:**
+
+> Makan malam bersama dalam kehangatan satu meja panjang yang merayakan kekayaan rasa Flores. 🌿
+>
+> Jamuan Long Table Rasa Flores bersama Chef Rina & Dapur Flores menghadirkan makan malam istimewa dengan menu dari bahan pangan Flores: jagung titi, sorgum, ikan bakar, dan kopi Bajawa.
+>
+> Setiap sajian membawa cerita tentang tanah, tradisi, dan petani lokal yang merawat pangan warisan Nusantara.
+>
+> 🗓️ Sabtu, 20 Februari 2027
+> ⏰ 18.00 WIB
+> 📍 Taman Langsat, Jakarta Selatan
+> 👥 Kuota 40 peserta
+>
+> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_008
+>
+> Ingin tahu lebih banyak tentang pangan lokal? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
+>
+> Sampai jumpa di meja makan!
+>
+> #JamuanLongTableRasaFlores #KulinerFlores #PanganWarisan #JavaraIndonesia
+
+Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
+
+**Poster:**
+
+| Feed 4:5 | Story 9:16 |
+|---|---|
+| <a href="promo_output/evt_uji_008/poster_4x5.jpg"><img src="promo_output/evt_uji_008/poster_4x5.jpg" width="320"></a> | <a href="promo_output/evt_uji_008/poster_9x16.jpg"><img src="promo_output/evt_uji_008/poster_9x16.jpg" width="225"></a> |
+
+**Skor:**
+
+| Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
+|---|---|---|---|---|---|
+| Naufal Falah Abdurrazaq | 5 | 5 | 4 | 4 | Ilustrasi kurang cocok dengan layout yang digunakan, Sebagian besar ilustrasi tertutup teks dan overlay |
+| Aminadab Yunus | 5 | 5 | 4 | 3 | Data tepat dan lengkap; background feed hutan tanpa jamuan, dan judul story menimpa bangku kayu. |
+
+## Event 9: Bazar Produk Pangan Lokal Akhir Tahun
+
+**Data event (acuan ketepatan):**
+
+- Tema: shop
+- Waktu: Senin, 28 Desember 2026, 09.00 WIB
+- Lokasi: Javara Store Kemang, Jakarta Selatan
+- Kolaborator: UMKM Mitra Javara
+- Kuota: 200 peserta
+- Deskripsi admin: Belanja produk pangan lokal pilihan Javara dengan harga spesial: madu hutan, gula kelapa, garam laut, rempah, dan hampers akhir tahun.
+- Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_009
+- Layout poster: `V3_BOTANICAL_LIGHT`
+
+**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
+
+**Caption:**
+
+> Sudah siap menyambut akhir tahun dengan produk pangan terbaik dari petani lokal? 🌿
+>
+> Bazar Produk Pangan Lokal Akhir Tahun bersama UMKM Mitra Javara mengajakmu belanja produk pangan lokal pilihan Javara. Ada madu hutan, gula kelapa, garam laut, rempah, dan hampers akhir tahun untuk melengkapi momen spesialmu.
+>
+> Dibalik setiap produk yang kamu bawa pulang, ada kisah dedikasi para produsen lokal yang merawat keanekaragaman pangan Nusantara.
+>
+> 🗓️ Senin, 28 Desember 2026
+> ⏰ 09.00 WIB
+> 📍 Javara Store Kemang, Jakarta Selatan
+> 👥 Kuota 200 peserta
+>
+> 📝 Daftar segera melalui link ini: https://asah-a26-cs286.web.app/events/evt_uji_009
+>
+> Sampai jumpa di Javara Culture!
+>
+> #BazarPanganLokal #ProdukLokal #UMKMMitraJavara #PanganLokal #JavaraIndonesia
+
+Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
+
+**Poster:**
+
+| Feed 4:5 | Story 9:16 |
+|---|---|
+| <a href="promo_output/evt_uji_009/poster_4x5.jpg"><img src="promo_output/evt_uji_009/poster_4x5.jpg" width="320"></a> | <a href="promo_output/evt_uji_009/poster_9x16.jpg"><img src="promo_output/evt_uji_009/poster_9x16.jpg" width="225"></a> |
+
+**Skor:**
+
+| Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
+|---|---|---|---|---|---|
+| Naufal Falah Abdurrazaq | 5 | 5 | 4 | 5 | Sama dengan event 2, ada sedikit overlapping di bagian jadwal dengan ilustrasi |
+| Aminadab Yunus | 5 | 5 | 4 | 4 | Data tepat dan lengkap; ada typo "Dibalik" di caption dan ruang kosong story cukup besar. |
+
+## Event 10: Kolaborasi Penenun Ikat & Perajin Bambu Flores
+
+**Data event (acuan ketepatan):**
+
+- Tema: artisan_collab
+- Waktu: Sabtu, 6 Maret 2027, 13.00 WIB
+- Lokasi: Dia.Lo.Gue Artspace, Kemang
+- Kolaborator: Kolektif Penenun Sikka & Perajin Bambu Ngada
+- Kuota: 80 peserta
+- Deskripsi admin: Pameran dan demo karya penenun ikat dan perajin bambu dari Flores, lengkap dengan cerita di balik motif dan teknik pembuatannya. Karya tersedia untuk dibeli.
+- Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_010
+- Layout poster: `V4_SPLIT_PANEL`
+
+**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
+
+**Caption:**
+
+> Sudahkah kamu melihat langsung keindahan tenun ikat dan kerajinan bambu dari Flores? 🌿
+>
+> Kolaborasi Penenun Ikat & Perajin Bambu Flores bersama Kolektif Penenun Sikka & Perajin Bambu Ngada menghadirkan pameran dan demo karya dari Flores. Temukan cerita di balik motif dan teknik pembuatannya, serta berbagai karya yang tersedia untuk dibeli.
+>
+> Setiap karya membawa cerita tentang budaya dan keterampilan masyarakat lokal yang diwariskan turun-temurun.
+>
+> 🗓️ Sabtu, 6 Maret 2027
+> ⏰ 13.00 WIB
+> 📍 Dia.Lo.Gue Artspace, Kemang
+> 👥 Kuota 80 orang
+>
+> 📝 Daftar segera di sini: https://asah-a26-cs286.web.app/events/evt_uji_010
+>
+> Ingin mengenal lebih banyak karya dan pangan artisan lokal? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
+>
+> Sampai jumpa di sana!
+>
+> #KolektifPenenunSikka #PerajinBambuNgada #KerajinanFlores #PanganLokal #JavaraIndonesia
+
+Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
+
+**Poster:**
+
+| Feed 4:5 | Story 9:16 |
+|---|---|
+| <a href="promo_output/evt_uji_010/poster_4x5.jpg"><img src="promo_output/evt_uji_010/poster_4x5.jpg" width="320"></a> | <a href="promo_output/evt_uji_010/poster_9x16.jpg"><img src="promo_output/evt_uji_010/poster_9x16.jpg" width="225"></a> |
+
+**Skor:**
+
+| Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
+|---|---|---|---|---|---|
+| Naufal Falah Abdurrazaq | 5 | 5 | 5 | 5 | Ilustrasi kurang menggambarkan kegiatan |
+| Aminadab Yunus | 5 | 5 | 5 | 2 | Teks tepat, lengkap, dan terbaca, tetapi background memasak/rempah tidak sesuai tema tenun ikat dan anyaman bambu. |

@@ -1,0 +1,28 @@
+{
+  "event_id": "evt_uji_004",
+  "caption": {
+    "model_used": "gemini-3.5-flash-lite",
+    "fallback_used": false,
+    "latency_ms": 1249
+  },
+  "archetype": "V1_EDITORIAL_DARK",
+  "images": {
+    "4x5": {
+      "status": "success",
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "width": 1080,
+      "height": 1350,
+      "png_bytes": 1747650
+    },
+    "9x16": {
+      "status": "success",
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
+      "width": 1080,
+      "height": 1920,
+      "png_bytes": 2020125
+    }
+  },
+  "elapsed_s": 15.3
+}

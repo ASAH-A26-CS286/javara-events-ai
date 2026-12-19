@@ -329,13 +329,14 @@ Detail, pemeriksaan akses privat, warm-up, dan cara membandingkan kandidat model
 | `uv run pytest` | Jalankan seluruh test di [tests/](tests/) |
 | `uv run ruff check .` / `uv run ruff format --check .` | Lint dan cek format |
 | `uv run python -m eval.out_of_scope` | Uji 14 pertanyaan di luar cakupan ([§5.2](#pertanyaan-di-luar-cakupan)) |
+| `uv run python -m eval.promo_sheet generate` / `summarize` | Buat lembar penilaian draft promosi dari generator live, lalu hitung rekap skornya |
 | `uv run python training/train_intent.py --compare` / `training/train_sentiment.py --compare` | Reproduksi tabel perbandingan model ([§5.1](#perbandingan-model)) |
 
 - **Ringkasan bukti pengujian:** **315 test lulus, 1 di-skip** di 21 file `pytest`. Test yang di-skip adalah uji paritas 150 sampel model intent, yang hanya berjalan jika `INTENT_TEST_CSV` diarahkan ke `intent_test.csv` dari `javara-events-data`.
 - **Tanpa panggilan eksternal:** test tidak pernah memanggil Gemini atau SLM. Provider dan compositor gambar diganti fake (lihat `tests/test_caption.py`, `tests/test_image.py`, `tests/test_rag_chain.py`, `tests/test_slm.py`). Test rantai fallback di `tests/test_image.py` juga memakai compositor palsu; `tests/test_image_compose.py` menjalankan compositor asli.
 - **CI otomatis ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** menjalankan `uv sync --frozen`, `ruff check`, `ruff format --check`, dan `pytest` pada setiap PR dan push ke `main`.
 - **Pre-commit hook ([.pre-commit-config.yaml](.pre-commit-config.yaml)):** `ruff` dan `detect-secrets` berjalan sebelum commit lokal.
-- **Evaluasi draft promosi:** lembar penilaian 10 event uji oleh 2 penilai (rubrik relevansi, bahasa, daya tarik, kesesuaian brand) ada di [`eval/penilaian-event-uji.md`](eval/penilaian-event-uji.md). Skornya belum diisi.
+- **Evaluasi draft promosi:** caption dan poster asli dari generator (revisi `javara-events-ai-00010-p7s`) untuk 10 event uji yang mencakup kelima kode tema dan keempat layout poster, dinilai 2 penilai dengan rubrik project plan: ketepatan, kelengkapan, keterbacaan, layout & rasio (skala 1–5; lulus jika rata-rata tiap kriteria ≥ 4,0 dan tidak ada skor ketepatan di bawah 4). Hasil: **lulus ambang**, dengan rata-rata ketepatan 4,95, kelengkapan 5,00, keterbacaan 4,45, serta layout & rasio 4,45, dan skor ketepatan terendah 4. Catatan penilai yang berulang: background kadang tidak menggambarkan kegiatan (tenun ikat dan bambu di Event 10, jamuan di Event 8), teks di layout botanical sedikit menimpa ilustrasi, dan poster story menyisakan area kosong di bawah. Lembar dan rekap: [`eval/penilaian-event-uji.md`](eval/penilaian-event-uji.md).
 
 ---
 
