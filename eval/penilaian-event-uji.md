@@ -183,7 +183,7 @@ Poster 4:5 dan 9:16:
 | Penilai | Relevansi | Bahasa | Daya tarik | Kesesuaian brand | Catatan |
 | --- | --- | --- | --- | --- | --- |
 | Naufal |  |  |  |  |  |
-| Amin | 4 | 5 | 4 | 5 | Rasa festival dan chef tidak terlihat di poster. |
+| Amin | 4 | 5 | 4 | 5 | Layout teks bisa diturunkan sedikit kebawah. |
 
 ## Event 4: Mengenal Varietas Beras Warisan Nusantara
 
