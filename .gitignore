@@ -225,3 +225,6 @@ out/
 
 # Training output
 training/output/
+
+# Sentiment sidecar build output; model binary tracked via Git LFS
+sidecar/sentiment/target/
