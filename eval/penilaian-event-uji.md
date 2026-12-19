@@ -22,7 +22,24 @@ Satu skor per kriteria untuk setiap event, mencakup caption dan kedua poster. Ji
 ## Rekap
 
 <!-- REKAP:START -->
-_Belum ada skor. Setelah kedua penilai selesai mengisi, jalankan `uv run python -m eval.promo_sheet summarize`._
+Skor terisi: 20 dari 20 baris (10 event × 2 penilai).
+
+| Kriteria | Rata-rata | Ambang | Hasil |
+|---|---|---|---|
+| Ketepatan | 4.95 | ≥ 4.0 | Lulus |
+| Kelengkapan | 5.00 | ≥ 4.0 | Lulus |
+| Keterbacaan | 4.45 | ≥ 4.0 | Lulus |
+| Layout & rasio | 4.45 | ≥ 4.0 | Lulus |
+| Ketepatan terendah | 4 | ≥ 4 | Lulus |
+
+| Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio |
+|---|---|---|---|---|
+| Naufal Falah Abdurrazaq | 5.00 | 5.00 | 4.50 | 4.90 |
+| Aminadab Yunus | 4.90 | 5.00 | 4.40 | 4.00 |
+
+Selisih skor antarpenilai lebih dari 1 poin: 1 kasus: Event 10: Kolaborasi Penenun Ikat & Perajin Bambu Flores (Layout & rasio)
+
+**Kesimpulan: LULUS ambang.**
 <!-- REKAP:END -->
 
 ## Event 1: Workshop Fermentasi Pangan Nusantara
@@ -71,7 +88,7 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 
 | Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
 |---|---|---|---|---|---|
-| Naufal Falah Abdurrazaq |  |  |  |  |  |
+| Naufal Falah Abdurrazaq | 5 | 5 | 4 | 5 | Teks cukup terbaca, ilustrasi bisa ditingkatkan agar lebih khas dengan kegiatannya |
 | Aminadab Yunus | 5 | 5 | 5 | 5 | Caption dan kedua poster tepat serta lengkap; teks kontras dan terbaca jelas di kedua rasio. |
 
 ## Event 2: Pasar Petani Organik Akhir Pekan
@@ -120,7 +137,7 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 
 | Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
 |---|---|---|---|---|---|
-| Naufal Falah Abdurrazaq |  |  |  |  |  |
+| Naufal Falah Abdurrazaq | 5 | 5 | 4 | 5 | Ada sedikit bagian teks yang overlapping dengan ilustrasi |
 | Aminadab Yunus | 5 | 5 | 5 | 5 | Data tepat dan lengkap; background botanikal sesuai tema dan teks mudah dibaca di kedua rasio. |
 
 ## Event 3: Festival Kolaborasi Rasa Nusantara
@@ -169,7 +186,7 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 
 | Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
 |---|---|---|---|---|---|
-| Naufal Falah Abdurrazaq |  |  |  |  |  |
+| Naufal Falah Abdurrazaq | 5 | 5 | 5 | 5 | Caption sudah merepresentasikan sepenuhnya kegiatan yang disusun oleh admin pada deskripsi event |
 | Aminadab Yunus | 4 | 5 | 5 | 4 | Data inti tepat dan lengkap, tetapi caption menyebut "sore ini" untuk event mendatang; story menyisakan ruang kosong besar di bawah. |
 
 ## Event 4: Mengenal Varietas Beras Warisan Nusantara
@@ -218,7 +235,7 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 
 | Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
 |---|---|---|---|---|---|
-| Naufal Falah Abdurrazaq |  |  |  |  |  |
+| Naufal Falah Abdurrazaq | 5 | 5 | 5 | 5 | Background pada posisi teks diletakkan sudah cukup gelap sehingga cukup kontras untuk dibaca |
 | Aminadab Yunus | 5 | 5 | 4 | 4 | Data tepat dan lengkap; footer story kecil di atas nampan anyaman dan area bawah gelap cukup luas. |
 
 ## Event 5: Cerita Hutan Sagu Papua
@@ -267,7 +284,7 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 
 | Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
 |---|---|---|---|---|---|
-| Naufal Falah Abdurrazaq |  |  |  |  |  |
+| Naufal Falah Abdurrazaq | 5 | 5 | 4 | 5 | Teks Javara sedikit kurang terbaca, dan teks "kelas & belajar" kurang kontras dengan background |
 | Aminadab Yunus | 5 | 5 | 4 | 5 | Data tepat dan lengkap, layout rapi; footer poster berada di atas latar ramai sehingga perlu perhatian ekstra. |
 
 ## Event 6: Kelas Meracik Sambal Rempah Nusantara
@@ -316,7 +333,7 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · tauta
 
 | Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
 |---|---|---|---|---|---|
-| Naufal Falah Abdurrazaq |  |  |  |  |  |
+| Naufal Falah Abdurrazaq | 5 | 5 | 5 | 5 |  |
 | Aminadab Yunus | 5 | 5 | 4 | 4 | Data tepat dan lengkap; lokasi pada story membungkus dua baris dan area bawah gelap kosong cukup luas. |
 
 ## Event 7: Tasting Session: Cokelat Artisan Papua & Flores
@@ -365,7 +382,7 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 
 | Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
 |---|---|---|---|---|---|
-| Naufal Falah Abdurrazaq |  |  |  |  |  |
+| Naufal Falah Abdurrazaq | 5 | 5 | 5 | 5 |  |
 | Aminadab Yunus | 5 | 5 | 4 | 4 | Data tepat dan lengkap; nama kolaborator pada story kecil di atas latar cokelat dan daun, area bawah kosong. |
 
 ## Event 8: Jamuan Long Table Rasa Flores
@@ -416,7 +433,7 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 
 | Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
 |---|---|---|---|---|---|
-| Naufal Falah Abdurrazaq |  |  |  |  |  |
+| Naufal Falah Abdurrazaq | 5 | 5 | 4 | 4 | Ilustrasi kurang cocok dengan layout yang digunakan, Sebagian besar ilustrasi tertutup teks dan overlay |
 | Aminadab Yunus | 5 | 5 | 4 | 3 | Data tepat dan lengkap; background feed hutan tanpa jamuan, dan judul story menimpa bangku kayu. |
 
 ## Event 9: Bazar Produk Pangan Lokal Akhir Tahun
@@ -465,7 +482,7 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 
 | Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
 |---|---|---|---|---|---|
-| Naufal Falah Abdurrazaq |  |  |  |  |  |
+| Naufal Falah Abdurrazaq | 5 | 5 | 4 | 5 | Sama dengan event 2, ada sedikit overlapping di bagian jadwal dengan ilustrasi |
 | Aminadab Yunus | 5 | 5 | 4 | 4 | Data tepat dan lengkap; ada typo "Dibalik" di caption dan ruang kosong story cukup besar. |
 
 ## Event 10: Kolaborasi Penenun Ikat & Perajin Bambu Flores
@@ -516,5 +533,5 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 
 | Penilai | Ketepatan | Kelengkapan | Keterbacaan | Layout & rasio | Catatan |
 |---|---|---|---|---|---|
-| Naufal Falah Abdurrazaq |  |  |  |  |  |
+| Naufal Falah Abdurrazaq | 5 | 5 | 5 | 5 | Ilustrasi kurang menggambarkan kegiatan |
 | Aminadab Yunus | 5 | 5 | 5 | 2 | Teks tepat, lengkap, dan terbaca, tetapi background memasak/rempah tidak sesuai tema tenun ikat dan anyaman bambu. |
