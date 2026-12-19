@@ -31,6 +31,8 @@ import httpx
 from PIL import Image
 
 from app.core.dates import format_date_id, format_time_id
+from app.schemas.generate import PromoEvent
+from app.services.image import choose_archetype
 
 HERE = Path(__file__).parent
 EVENTS_FILE = HERE / "promo_events.json"
@@ -101,6 +103,9 @@ def _generate_one(client: httpx.Client, event: dict) -> dict:
     }
 
     promo_event = {k: event[k] for k in PROMO_FIELDS}
+    # The response does not carry the layout; the service picks it from the
+    # title and theme with this same function.
+    meta["archetype"] = choose_archetype(PromoEvent.model_validate(promo_event))
     image = _post(
         client,
         "/generate-image",
@@ -140,7 +145,8 @@ def _fact_checks(event: dict, caption: str) -> list[tuple[str, bool]]:
         "tautan daftar": event["registration_url"],
     }
     text = caption.casefold()
-    return [(name, value.casefold() in text) for name, value in facts.items()]
+    # An optional field left empty (e.g. no collaborator) has nothing to check.
+    return [(name, value.casefold() in text) for name, value in facts.items() if value]
 
 
 def _poster_cell(event_id: str, key: str, width: int, info: dict) -> str:
@@ -172,7 +178,7 @@ def _score_table() -> list[str]:
 
 SHEET_INTRO = """# Penilaian Draft Promosi: 10 Event Uji
 
-Lembar evaluasi kualitas draft promosi (rencana pengujian "Evaluasi kualitas draft"). Caption dan poster di bawah adalah **hasil asli generator** (Gemini + penempelan teks Pillow), bukan template: dibuat {generated_at} WIB oleh `uv run python -m eval.promo_sheet generate`, lewat `/generate-caption` dan `/generate-image` di `{ai_url}` (revisi `{revision}`). Data 10 event bersifat sintetis ([`promo_events.json`](promo_events.json)); lokasi mitra diambil dari data event tim Data Science.
+Lembar evaluasi kualitas draft promosi (rencana pengujian "Evaluasi kualitas draft"). Caption dan poster di bawah adalah **hasil asli generator** (Gemini + penempelan teks Pillow), bukan template: dibuat {generated_at} WIB oleh `uv run python -m eval.promo_sheet generate`, lewat `/generate-caption` dan `/generate-image` di `{ai_url}` (revisi `{revision}`). Data 10 event bersifat sintetis ([`promo_events.json`](promo_events.json)) dan dipilih agar mencakup kelima kode tema kontrak data (`shop`, `eat`, `learn`, `artisan_collab`, `workshop_tasting`) ditambah tema teks bebas, keempat layout poster, serta lokasi Javara Store Kemang maupun lokasi mitra.
 
 Poster disimpan sebagai JPEG kualitas 90 agar repo tetap ringan; service mengirim PNG dengan ukuran sama. Klik gambar untuk melihat ukuran penuh.
 
@@ -225,10 +231,11 @@ def _write_sheet(events: list[dict], metas: dict[str, dict], revision: str) -> N
             f"- Tema: {event['theme']}",
             f"- Waktu: {format_date_id(when)}, {format_time_id(when)} WIB",
             f"- Lokasi: {event['location_name']}",
-            f"- Kolaborator: {event['collaborator']}",
+            f"- Kolaborator: {event['collaborator'] or '-'}",
             f"- Kuota: {event['target_participants']} peserta",
             f"- Deskripsi admin: {event['description']}",
             f"- Tautan daftar: {event['registration_url']}",
+            f"- Layout poster: `{meta.get('archetype', '-')}`",
             "",
             f"**Model:** {_model_line(meta)}",
             "",
@@ -277,6 +284,7 @@ def generate(args: argparse.Namespace) -> None:
     with httpx.Client(base_url=base_url, headers={"X-API-Key": key}) as client:
         health = client.get("/health", timeout=60).json()
         print(f"health: {health.get('status')} {health.get('version', '')}".strip())
+        revision = args.revision or health.get("revision") or "-"
         for event in events:
             meta = _generate_one(client, event)
             print(f"{event['id']}: {_model_line(meta)} ({meta['elapsed_s']} s)")
@@ -288,7 +296,7 @@ def generate(args: argparse.Namespace) -> None:
         if not path.exists():
             sys.exit(f"Missing output for {event['id']}; run generate without --only.")
         metas[event["id"]] = json.loads(path.read_text(encoding="utf-8"))
-    _write_sheet(all_events, metas, args.revision)
+    _write_sheet(all_events, metas, revision)
     print(f"Sheet written: {SHEET_FILE}")
 
 
@@ -387,7 +395,8 @@ def main() -> None:
     sub = parser.add_subparsers(required=True)
     gen = sub.add_parser("generate", help="call the live service and write the sheet")
     gen.add_argument(
-        "--revision", default="-", help="Cloud Run revision, shown in the sheet"
+        "--revision",
+        help="Cloud Run revision shown in the sheet (default: from /health)",
     )
     gen.add_argument("--only", nargs="+", help="regenerate only these event ids")
     gen.add_argument("--force", action="store_true", help="overwrite filled scores")

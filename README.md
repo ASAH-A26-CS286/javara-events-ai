@@ -336,7 +336,7 @@ Detail, pemeriksaan akses privat, warm-up, dan cara membandingkan kandidat model
 - **Tanpa panggilan eksternal:** test tidak pernah memanggil Gemini atau SLM. Provider dan compositor gambar diganti fake (lihat `tests/test_caption.py`, `tests/test_image.py`, `tests/test_rag_chain.py`, `tests/test_slm.py`). Test rantai fallback di `tests/test_image.py` juga memakai compositor palsu; `tests/test_image_compose.py` menjalankan compositor asli.
 - **CI otomatis ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** menjalankan `uv sync --frozen`, `ruff check`, `ruff format --check`, dan `pytest` pada setiap PR dan push ke `main`.
 - **Pre-commit hook ([.pre-commit-config.yaml](.pre-commit-config.yaml)):** `ruff` dan `detect-secrets` berjalan sebelum commit lokal.
-- **Evaluasi draft promosi:** caption dan poster asli dari generator (revisi `javara-events-ai-00008-sul`) untuk 10 event uji, dinilai 2 penilai dengan rubrik project plan: ketepatan, kelengkapan, keterbacaan, layout & rasio (skala 1–5; lulus jika rata-rata tiap kriteria ≥ 4,0 dan tidak ada skor ketepatan di bawah 4). Lembar: [`eval/penilaian-event-uji.md`](eval/penilaian-event-uji.md). Skornya belum diisi.
+- **Evaluasi draft promosi:** caption dan poster asli dari generator (revisi `javara-events-ai-00010-p7s`) untuk 10 event uji yang mencakup kelima kode tema dan keempat layout poster, dinilai 2 penilai dengan rubrik project plan: ketepatan, kelengkapan, keterbacaan, layout & rasio (skala 1–5; lulus jika rata-rata tiap kriteria ≥ 4,0 dan tidak ada skor ketepatan di bawah 4). Lembar: [`eval/penilaian-event-uji.md`](eval/penilaian-event-uji.md). Skornya belum diisi.
 
 ---
 

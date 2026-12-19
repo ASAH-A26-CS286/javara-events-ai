@@ -3,8 +3,9 @@
   "caption": {
     "model_used": "gemini-3.5-flash-lite",
     "fallback_used": false,
-    "latency_ms": 1877
+    "latency_ms": 1085
   },
+  "archetype": "V3_BOTANICAL_LIGHT",
   "images": {
     "4x5": {
       "status": "success",
@@ -12,7 +13,7 @@
       "fallback_used": false,
       "width": 1080,
       "height": 1350,
-      "png_bytes": 1666437
+      "png_bytes": 2147833
     },
     "9x16": {
       "status": "success",
@@ -20,8 +21,8 @@
       "fallback_used": false,
       "width": 1080,
       "height": 1920,
-      "png_bytes": 1959073
+      "png_bytes": 2739100
     }
   },
-  "elapsed_s": 17.6
+  "elapsed_s": 14.1
 }

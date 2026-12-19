@@ -3,8 +3,9 @@
   "caption": {
     "model_used": "gemini-3.5-flash-lite",
     "fallback_used": false,
-    "latency_ms": 1551
+    "latency_ms": 1315
   },
+  "archetype": "V2_ATMOSPHERIC_CENTER",
   "images": {
     "4x5": {
       "status": "success",
@@ -12,7 +13,7 @@
       "fallback_used": false,
       "width": 1080,
       "height": 1350,
-      "png_bytes": 1714277
+      "png_bytes": 2224210
     },
     "9x16": {
       "status": "success",
@@ -20,8 +21,8 @@
       "fallback_used": false,
       "width": 1080,
       "height": 1920,
-      "png_bytes": 2157223
+      "png_bytes": 2493719
     }
   },
-  "elapsed_s": 17.2
+  "elapsed_s": 13.3
 }

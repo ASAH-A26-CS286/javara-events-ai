@@ -3,8 +3,9 @@
   "caption": {
     "model_used": "gemini-3.5-flash-lite",
     "fallback_used": false,
-    "latency_ms": 1210
+    "latency_ms": 1178
   },
+  "archetype": "V4_SPLIT_PANEL",
   "images": {
     "4x5": {
       "status": "success",
@@ -12,16 +13,16 @@
       "fallback_used": false,
       "width": 1080,
       "height": 1350,
-      "png_bytes": 2224041
+      "png_bytes": 1423329
     },
     "9x16": {
       "status": "success",
-      "model_used": "default-background",
-      "fallback_used": true,
+      "model_used": "gemini-3.1-flash-image",
+      "fallback_used": false,
       "width": 1080,
       "height": 1920,
-      "png_bytes": 2434928
+      "png_bytes": 1837385
     }
   },
-  "elapsed_s": 15.8
+  "elapsed_s": 13.9
 }

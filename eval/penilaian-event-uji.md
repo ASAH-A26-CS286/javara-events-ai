@@ -1,6 +1,6 @@
 # Penilaian Draft Promosi: 10 Event Uji
 
-Lembar evaluasi kualitas draft promosi (rencana pengujian "Evaluasi kualitas draft"). Caption dan poster di bawah adalah **hasil asli generator** (Gemini + penempelan teks Pillow), bukan template: dibuat 18-12-2026 20.51 WIB oleh `uv run python -m eval.promo_sheet generate`, lewat `/generate-caption` dan `/generate-image` di `https://poster---javara-events-ai-ks6ykc5vqa-et.a.run.app` (revisi `javara-events-ai-00008-sul`). Data 10 event bersifat sintetis ([`promo_events.json`](promo_events.json)); lokasi mitra diambil dari data event tim Data Science.
+Lembar evaluasi kualitas draft promosi (rencana pengujian "Evaluasi kualitas draft"). Caption dan poster di bawah adalah **hasil asli generator** (Gemini + penempelan teks Pillow), bukan template: dibuat 19-12-2026 11.07 WIB oleh `uv run python -m eval.promo_sheet generate`, lewat `/generate-caption` dan `/generate-image` di `https://javara-events-ai-ks6ykc5vqa-et.a.run.app` (revisi `javara-events-ai-00010-p7s`). Data 10 event bersifat sintetis ([`promo_events.json`](promo_events.json)) dan dipilih agar mencakup kelima kode tema kontrak data (`shop`, `eat`, `learn`, `artisan_collab`, `workshop_tasting`) ditambah tema teks bebas, keempat layout poster, serta lokasi Javara Store Kemang maupun lokasi mitra.
 
 Poster disimpan sebagai JPEG kualitas 90 agar repo tetap ringan; service mengirim PNG dengan ukuran sama. Klik gambar untuk melihat ukuran penuh.
 
@@ -30,33 +30,34 @@ _Belum ada skor. Setelah kedua penilai selesai mengisi, jalankan `uv run python 
 **Data event (acuan ketepatan):**
 
 - Tema: Kuliner & Fermentasi
-- Waktu: Sabtu, 9 Januari 2027, 10.00 WIB
-- Lokasi: Javara Flagship Store, Jl. Kemang Raya No. 55, Jakarta Selatan
-- Kolaborator: Chef Budi Santoso
+- Waktu: Minggu, 27 Desember 2026, 10.00 WIB
+- Lokasi: Javara Store Kemang, Jakarta Selatan
+- Kolaborator: Chef Budi & Komunitas Pangan Lokal
 - Kuota: 30 peserta
-- Deskripsi admin: Belajar membuat tempe dan tape dengan bahan pangan lokal bersama praktisi fermentasi.
+- Deskripsi admin: Belajar membuat tempe, tape, dan kombucha dari bahan lokal Indonesia. Peserta membawa pulang starter fermentasi.
 - Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_001
+- Layout poster: `V1_EDITORIAL_DARK`
 
 **Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
 
 **Caption:**
 
-> Sudahkah kamu mencoba membuat sendiri pangan fermentasi tradisional? 🌿
+> Sudahkah kamu mencoba menjelajahi kekayaan rasa dari proses fermentasi tradisional Nusantara? 🌿
 >
-> Workshop Fermentasi Pangan Nusantara bersama Chef Budi Santoso mengajak kamu belajar membuat tempe dan tape dengan bahan pangan lokal bersama praktisi fermentasi.
+> Dalam Workshop Fermentasi Pangan Nusantara bersama Chef Budi & Komunitas Pangan Lokal, peserta akan belajar membuat tempe, tape, dan kombucha dari bahan lokal Indonesia, serta membawa pulang starter fermentasi.
 >
-> Seni mengolah pangan melalui fermentasi adalah warisan pengetahuan yang dijaga turun-temurun oleh masyarakat.
+> Seni mengolah pangan lokal ini adalah warisan pengetahuan leluhur yang patut kita lestarikan.
 >
-> 🗓️ Sabtu, 9 Januari 2027
+> 🗓️ Minggu, 27 Desember 2026
 > ⏰ 10.00 WIB
-> 📍 Javara Flagship Store, Jl. Kemang Raya No. 55, Jakarta Selatan
-> 👥 Kuota 30 peserta
+> 📍 Javara Store Kemang, Jakarta Selatan
+> 👥 Kuota 30 orang
 >
-> 📝 Segera daftar di link berikut: https://asah-a26-cs286.web.app/events/evt_uji_001
+> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_001
 >
-> Sampai jumpa di Javara!
+> Sampai jumpa di Javara Culture!
 >
-> #WorkshopFermentasiPanganNusantara #FermentasiNusantara #KulinerDanFermentasi #PanganLokal #JavaraIndonesia
+> #WorkshopFermentasiPanganNusantara #KulinerDanFermentasi #PanganLokal #JavaraCulture #JavaraIndonesia
 
 Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
 
@@ -73,40 +74,39 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 | Naufal Falah Abdurrazaq |  |  |  |  |  |
 | Aminadab Yunus |  |  |  |  |  |
 
-## Event 2: Kelas Memasak Rendang Sapi Tradisional
+## Event 2: Pasar Petani Organik Akhir Pekan
 
 **Data event (acuan ketepatan):**
 
-- Tema: Kuliner Nusantara
-- Waktu: Minggu, 10 Januari 2027, 13.00 WIB
-- Lokasi: Nusa Gastronomy Studio, Jl. Kemang Raya No. 81, Jakarta Selatan
-- Kolaborator: Chef Ratna Wijaya
-- Kuota: 25 peserta
-- Deskripsi admin: Praktik memasak rendang sapi dengan bumbu rempah asli Minangkabau.
+- Tema: Komunitas Petani
+- Waktu: Sabtu, 9 Januari 2027, 08.00 WIB
+- Lokasi: Javara Store Kemang, Jakarta Selatan
+- Kolaborator: Jaringan Petani Organik Jawa Barat
+- Kuota: 150 peserta
+- Deskripsi admin: Belanja langsung dari petani organik mitra Javara: beras heirloom, rempah, madu hutan, dan sayur segar. Ada sesi cicip dan cerita asal-usul bahan.
 - Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_002
+- Layout poster: `V3_BOTANICAL_LIGHT`
 
 **Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
 
 **Caption:**
 
-> Siap meracik bumbu rempah asli Minangkabau di dapur? 🍲
+> Sudahkah kamu tahu dari mana bahan makananmu berasal? 🌿
 >
-> Kelas Memasak Rendang Sapi Tradisional bersama Chef Ratna Wijaya mengajak peserta untuk praktik langsung memasak rendang sapi dengan bumbu rempah asli Minangkabau.
+> Pasar Petani Organik Akhir Pekan menghadirkan Jaringan Petani Organik Jawa Barat di Javara Store Kemang. Belanja langsung dari petani organik mitra Javara mulai dari beras heirloom, rempah, madu hutan, hingga sayur segar, serta ikuti sesi cicip dan cerita asal-usul bahan.
 >
-> Setiap hidangan warisan membawa cerita tentang tradisi dan keahlian yang diwariskan dari generasi ke generasi.
+> Setiap bahan pangan membawa cerita tentang dedikasi petani lokal yang merawat tanah Nusantara.
 >
-> 🗓️ Minggu, 10 Januari 2027
-> ⏰ 13.00 WIB
-> 📍 Nusa Gastronomy Studio, Jl. Kemang Raya No. 81, Jakarta Selatan
-> 👥 Kuota 25 peserta
+> 🗓️ Sabtu, 9 Januari 2027
+> ⏰ 08.00 WIB
+> 📍 Javara Store Kemang, Jakarta Selatan
+> 👥 Kuota 150 peserta
 >
-> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_002
+> 📝 Pendaftaran dan info lengkap di sini: https://asah-a26-cs286.web.app/events/evt_uji_002
 >
-> Ingin melihat lebih banyak ragam pangan Nusantara? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
+> Mari merapat dan dukung petani lokal akhir pekan ini!
 >
-> Sampai jumpa di kelas!
->
-> #KelasMemasakRendang #KulinerNusantara #RendangSapi #PanganLokal #JavaraIndonesia
+> #PasarPetaniOrganik #PetaniLokal #OrganikIndonesia #PanganLokal #JavaraIndonesia
 
 Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
 
@@ -123,38 +123,39 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 | Naufal Falah Abdurrazaq |  |  |  |  |  |
 | Aminadab Yunus |  |  |  |  |  |
 
-## Event 3: Pasar Petani Javara: Panen Raya Kopi
+## Event 3: Festival Kolaborasi Rasa Nusantara
 
 **Data event (acuan ketepatan):**
 
-- Tema: Pasar & Komunitas
-- Waktu: Sabtu, 16 Januari 2027, 08.00 WIB
-- Lokasi: Javara Flagship Store, Jl. Kemang Raya No. 55, Jakarta Selatan
-- Kolaborator: Kelompok Tani Kopi Ciwidey
-- Kuota: 100 peserta
-- Deskripsi admin: Pasar petani dengan produk kopi arabika dari petani mitra di Jawa Barat.
+- Tema: Festival Kuliner
+- Waktu: Sabtu, 23 Januari 2027, 15.00 WIB
+- Lokasi: M Bloc Space, Jakarta Selatan
+- Kolaborator: Kolektif Chef Muda Jakarta
+- Kuota: 200 peserta
+- Deskripsi admin: Kolaborasi chef muda dan produsen pangan lokal menyajikan menu dari rempah dan biji-bijian Nusantara. Termasuk demo masak dan talkshow pangan berkelanjutan.
 - Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_003
+- Layout poster: `V4_SPLIT_PANEL`
 
-**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `default-background` (fallback)
+**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
 
 **Caption:**
 
-> Mampir dan rayakan panen kopi bersama para petani langsung! ☕
+> Sudah siap merayakan kekayaan rasa dari berbagai penjuru Nusantara sore ini? 🌿
 >
-> Pasar Petani Javara: Panen Raya Kopi menghadirkan Kelompok Tani Kopi Ciwidey dalam sebuah pasar petani dengan produk kopi arabika dari petani mitra di Jawa Barat.
+> Festival Kolaborasi Rasa Nusantara menghadirkan kolaborasi antara Kolektif Chef Muda Jakarta dan produsen pangan lokal untuk menyajikan menu dari rempah dan biji-bijian Nusantara. Selama acara, kamu bisa mengikuti demo masak dan talkshow pangan berkelanjutan.
 >
-> Setiap biji kopi membawa kisah tentang ketulusan merawat tanah dan dedikasi petani lokal kita.
+> Setiap bahan yang diolah membawa kisah dari tangan para petani lokal yang merawat keragaman pangan negeri.
 >
-> 🗓️ Sabtu, 16 Januari 2027
-> ⏰ 08.00 WIB
-> 📍 Javara Flagship Store, Jl. Kemang Raya No. 55, Jakarta Selatan
-> 👥 Kuota 100 orang
+> 🗓️ Sabtu, 23 Januari 2027
+> ⏰ 15.00 WIB
+> 📍 M Bloc Space, Jakarta Selatan
+> 👥 Kuota 200 peserta
 >
-> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_003
+> 📝 Amankan kursimu di sini: https://asah-a26-cs286.web.app/events/evt_uji_003
 >
-> Sampai jumpa di Kemang!
+> Ingin tahu lebih banyak tentang ragam pangan lokal? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
 >
-> #PasarPetaniJavara #PanenRayaKopi #KopiArabika #PetaniLokal #JavaraIndonesia
+> #FestivalKolaborasiRasaNusantara #RasaNusantara #FestivalKuliner #PanganLokal #JavaraIndonesia
 
 Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
 
@@ -171,38 +172,39 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 | Naufal Falah Abdurrazaq |  |  |  |  |  |
 | Aminadab Yunus |  |  |  |  |  |
 
-## Event 4: Bincang Gizi: Pangan Lokal untuk Keluarga
+## Event 4: Mengenal Varietas Beras Warisan Nusantara
 
 **Data event (acuan ketepatan):**
 
-- Tema: Edukasi Gizi
-- Waktu: Rabu, 20 Januari 2027, 19.00 WIB
-- Lokasi: Javara Flagship Store, Jl. Kemang Raya No. 55, Jakarta Selatan
-- Kolaborator: dr. Sari Utami, M.Gizi
-- Kuota: 50 peserta
-- Deskripsi admin: Diskusi gizi seimbang berbasis pangan lokal bersama ahli gizi.
+- Tema: learn
+- Waktu: Sabtu, 16 Januari 2027, 10.00 WIB
+- Lokasi: Javara Store Kemang, Jakarta Selatan
+- Kolaborator: Asosiasi Petani Organik Jawa Barat
+- Kuota: 40 peserta
+- Deskripsi admin: Kelas singkat mengenal beras merah, beras hitam, dan beras heirloom dari berbagai daerah: asal-usul, cara tanam, dan cara memasaknya agar teksturnya pas.
 - Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_004
+- Layout poster: `V1_EDITORIAL_DARK`
 
 **Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
 
 **Caption:**
 
-> Bagaimana cara merawat keluarga dengan kekayaan pangan di sekitar kita? 🌿
+> Sudahkah kamu tahu ragam beras lokal yang ada di Nusantara? 🌾
 >
-> Bincang Gizi: Pangan Lokal untuk Keluarga bersama dr. Sari Utami, M.Gizi mengajak kita mendiskusikan gizi seimbang berbasis pangan lokal.
+> Mengenal Varietas Beras Warisan Nusantara bersama Asosiasi Petani Organik Jawa Barat mengajakmu mengikuti kelas singkat mengenal beras merah, beras hitam, dan beras heirloom dari berbagai daerah. Kamu akan belajar tentang asal-usul, cara tanam, hingga cara memasaknya agar teksturnya pas.
 >
-> Memahami gizi keluarga jadi lebih bermakna saat kita kembali pada pangan warisan Nusantara.
+> Setiap butir beras heirloom membawa cerita tentang tradisi dan tangan-tangan petani lokal yang merawatnya.
 >
-> 🗓️ Rabu, 20 Januari 2027
-> ⏰ 19.00 WIB
-> 📍 Javara Flagship Store, Jl. Kemang Raya No. 55, Jakarta Selatan
-> 👥 Kuota 50 peserta
+> 🗓️ Sabtu, 16 Januari 2027
+> ⏰ 10.00 WIB
+> 📍 Javara Store Kemang, Jakarta Selatan
+> 👥 Kuota 40 peserta
 >
-> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_004
+> 📝 Segera daftar di link berikut sebelum penuh: https://asah-a26-cs286.web.app/events/evt_uji_004
 >
-> Sampai jumpa di Javara Culture!
+> Sampai jumpa di kelas!
 >
-> #BincangGizi #PanganLokal #EdukasiGizi #KeluargaSehat #JavaraIndonesia
+> #MengenalBerasWarisan #BerasHeirloom #PetaniLokal #PanganWarisan #JavaraIndonesia
 
 Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
 
@@ -219,40 +221,39 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 | Naufal Falah Abdurrazaq |  |  |  |  |  |
 | Aminadab Yunus |  |  |  |  |  |
 
-## Event 5: Workshop Membuat Sambal Fermentasi
+## Event 5: Cerita Hutan Sagu Papua
 
 **Data event (acuan ketepatan):**
 
-- Tema: Kuliner & Fermentasi
-- Waktu: Sabtu, 23 Januari 2027, 14.30 WIB
-- Lokasi: Studio Dapur Komunitas Organik, Jl. Senopati No. 24, Jakarta Selatan
-- Kolaborator: Chef Budi Santoso
-- Kuota: 20 peserta
-- Deskripsi admin: Praktik membuat sambal fermentasi dari cabai dan bahan segar petani.
+- Tema: learn
+- Waktu: Sabtu, 30 Januari 2027, 14.00 WIB
+- Lokasi: Rumah Budaya Nusantara, Jakarta Pusat
+- Kolaborator: Yayasan Pangan Lestari Papua
+- Kuota: 60 peserta
+- Deskripsi admin: Sesi berbagi tentang hutan sagu di Papua, peran masyarakat adat dalam menjaganya, dan olahan sagu sebagai pangan pokok. Ditutup dengan cicip papeda.
 - Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_005
+- Layout poster: `V2_ATMOSPHERIC_CENTER`
 
 **Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
 
 **Caption:**
 
-> Suka sambal dan penasaran dengan proses fermentasinya? 🌶️
+> Seberapa jauh kamu mengenal sagu sebagai pangan pokok Nusantara? 🌿
 >
-> Workshop Membuat Sambal Fermentasi bersama Chef Budi Santoso mengajakmu praktik langsung membuat sambal fermentasi dari cabai dan bahan segar petani. 
+> Cerita Hutan Sagu Papua bersama Yayasan Pangan Lestari Papua mengajak kamu mengikuti sesi berbagi tentang hutan sagu di Papua, peran masyarakat adat dalam menjaganya, dan olahan sagu sebagai pangan pokok. Sesi ini ditutup dengan cicip papeda.
 >
-> Di balik setiap racikan bumbu tersimpan cerita tentang kerja keras petani lokal yang merawat hasil bumi.
+> Menjaga pangan lokal berarti menghargai pengetahuan masyarakat adat yang telah merawat bumi turun-temurun.
 >
-> 🗓️ Sabtu, 23 Januari 2027
-> ⏰ 14.30 WIB
-> 📍 Studio Dapur Komunitas Organik, Jl. Senopati No. 24, Jakarta Selatan
-> 👥 Kuota 20 peserta
+> 🗓️ Sabtu, 30 Januari 2027
+> ⏰ 14.00 WIB
+> 📍 Rumah Budaya Nusantara, Jakarta Pusat
+> 👥 Kuota 60 peserta
 >
-> 📝 Segera daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_005
+> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_005
 >
-> Ingin tahu lebih banyak tentang ragam pangan lokal? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
+> Ingin tahu lebih banyak tentang ragam pangan Nusantara? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
 >
-> Sampai jumpa!
->
-> #WorkshopMembuatSambalFermentasi #SambalFermentasi #Fermentasi #KulinerNusantara #JavaraIndonesia
+> #CeritaHutanSaguPapua #SaguPapua #PanganLokal #IndigenousKnowledge #JavaraIndonesia
 
 Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
 
@@ -269,40 +270,41 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 | Naufal Falah Abdurrazaq |  |  |  |  |  |
 | Aminadab Yunus |  |  |  |  |  |
 
-## Event 6: Festival Kolaborasi UMKM Pangan
+## Event 6: Kelas Meracik Sambal Rempah Nusantara
 
 **Data event (acuan ketepatan):**
 
-- Tema: Festival & Kolaborasi
-- Waktu: Sabtu, 30 Januari 2027, 09.00 WIB
-- Lokasi: Javara Flagship Store, Jl. Kemang Raya No. 55, Jakarta Selatan
-- Kolaborator: Asosiasi UMKM Jakarta Selatan
-- Kuota: 200 peserta
-- Deskripsi admin: Festival kolaborasi UMKM pangan lokal dengan bazar dan demo masak.
+- Tema: workshop_tasting
+- Waktu: Sabtu, 6 Februari 2027, 11.00 WIB
+- Lokasi: Javara Store Kemang, Jakarta Selatan
+- Kolaborator: -
+- Kuota: 25 peserta
+- Deskripsi admin: Praktik membuat tiga sambal khas daerah dengan cabai, garam laut, dan rempah pilihan, lalu mencicipinya bersama nasi hangat.
 - Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_006
+- Layout poster: `V1_EDITORIAL_DARK`
 
 **Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
 
 **Caption:**
 
-> Mari rayakan ragam rasa Nusantara bersama para produsen lokal! 🌿
+> Siapa di sini yang selalu kurang kalau makan tanpa sambal? 🌶️
 >
-> Festival Kolaborasi UMKM Pangan hasil kerja sama dengan Asosiasi UMKM Jakarta Selatan menghadirkan bazar dan demo masak yang meriah.
+> Kelas Meracik Sambal Rempah Nusantara mengajakmu praktik membuat tiga sambal khas daerah dengan cabai, garam laut, dan rempah pilihan, lalu mencicipinya bersama nasi hangat.
 >
-> Dukungan pada UMKM pangan lokal adalah langkah nyata merawat keanekaragaman pangan warisan Indonesia.
+> Setiap ulekan menyimpan cerita kekayaan rempah dari berbagai penjuru Nusantara.
 >
-> 🗓️ Sabtu, 30 Januari 2027
-> ⏰ 09.00 WIB
-> 📍 Javara Flagship Store, Jl. Kemang Raya No. 55, Jakarta Selatan
-> 👥 Kuota 200 peserta
+> 🗓️ Sabtu, 6 Februari 2027
+> ⏰ 11.00 WIB
+> 📍 Javara Store Kemang, Jakarta Selatan
+> 👥 Kuota 25 peserta
 >
-> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_006
+> 📝 Segera daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_006
 >
-> Sampai jumpa di lokasi!
+> Sampai jumpa di Kemang!
 >
-> #FestivalKolaborasiUMPangan #UMKMPangan #PanganLokal #FestivalPangan #JavaraIndonesia
+> #KelasMeracikSambal #SambalNusantara #PanganLokal #JavaraCulture #JavaraIndonesia
 
-Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
+Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · tautan daftar ✅
 
 **Poster:**
 
@@ -317,40 +319,39 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 | Naufal Falah Abdurrazaq |  |  |  |  |  |
 | Aminadab Yunus |  |  |  |  |  |
 
-## Event 7: Kelas Barista Kopi Nusantara
+## Event 7: Tasting Session: Cokelat Artisan Papua & Flores
 
 **Data event (acuan ketepatan):**
 
-- Tema: Kopi
-- Waktu: Rabu, 3 Februari 2027, 15.00 WIB
-- Lokasi: Artisan Roastery Cafe, Jl. Gandaria Tengah III No. 12, Jakarta Selatan
-- Kolaborator: Barista Andi Pratama
-- Kuota: 15 peserta
-- Deskripsi admin: Belajar teknik seduh kopi tubruk dan pour over dari biji kopi Nusantara.
+- Tema: eat
+- Waktu: Sabtu, 13 Februari 2027, 16.00 WIB
+- Lokasi: Javara Store Kemang, Jakarta Selatan
+- Kolaborator: Komunitas Slow Food Indonesia
+- Kuota: 50 peserta
+- Deskripsi admin: Mencicipi cokelat single origin dari Papua dan Flores, mengenali perbedaan rasa dari tiap daerah, dan memadukannya dengan kopi lokal.
 - Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_007
+- Layout poster: `V1_EDITORIAL_DARK`
 
 **Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
 
 **Caption:**
 
-> Siap menyeduh secangkir kopi dengan cerita dari berbagai penjuru Nusantara? ☕
+> Pernahkah kamu merasakan perbedaan rasa cokelat dari tanah yang berbeda? 🍫
 >
-> Kelas Barista Kopi Nusantara bersama Barista Andi Pratama mengajak kamu belajar teknik seduh kopi tubruk dan pour over dari biji kopi Nusantara.
+> Dalam Tasting Session: Cokelat Artisan Papua & Flores bersama Komunitas Slow Food Indonesia, kita akan mencicipi cokelat single origin dari Papua dan Flores. Kamu bisa mengenali perbedaan rasa dari tiap daerah sekaligus memadukannya dengan kopi lokal.
 >
-> Setiap biji kopi membawa kisah perjalanan panjang dari kebun para petani lokal.
+> Setiap biji kakao menyimpan cerita tentang petani yang merawatnya dengan penuh ketulusan.
 >
-> 🗓️ Rabu, 3 Februari 2027
-> ⏰ 15.00 WIB
-> 📍 Artisan Roastery Cafe, Jl. Gandaria Tengah III No. 12, Jakarta Selatan
-> 👥 Kuota 15 peserta
+> 🗓️ Sabtu, 13 Februari 2027
+> ⏰ 16.00 WIB
+> 📍 Javara Store Kemang, Jakarta Selatan
+> 👥 Kuota 50 peserta
 >
-> 📝 Pendaftaran bisa dilakukan di: https://asah-a26-cs286.web.app/events/evt_uji_007
+> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_007
 >
-> Ingin tahu lebih banyak tentang ragam pangan lokal? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
+> Sampai jumpa di Javara Store Kemang!
 >
-> Sampai jumpa!
->
-> #KelasBaristaKopiNusantara #KopiNusantara #PanganLokal #PetaniLokal #JavaraIndonesia
+> #TastingSession #CokelatArtisan #CokelatPapuaFlores #KulinerNusantara #JavaraIndonesia
 
 Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
 
@@ -367,40 +368,41 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 | Naufal Falah Abdurrazaq |  |  |  |  |  |
 | Aminadab Yunus |  |  |  |  |  |
 
-## Event 8: Demo Masak Sayur Organik Musiman
+## Event 8: Jamuan Long Table Rasa Flores
 
 **Data event (acuan ketepatan):**
 
-- Tema: Kuliner Sehat
-- Waktu: Sabtu, 6 Februari 2027, 10.30 WIB
-- Lokasi: Kebun Kumara Urban Space, Situ Gintung, Tangerang Selatan
-- Kolaborator: Chef Ratna Wijaya
+- Tema: eat
+- Waktu: Sabtu, 20 Februari 2027, 18.00 WIB
+- Lokasi: Taman Langsat, Jakarta Selatan
+- Kolaborator: Chef Rina & Dapur Flores
 - Kuota: 40 peserta
-- Deskripsi admin: Demo memasak sayur organik musiman dari kebun mitra Javara.
+- Deskripsi admin: Makan malam bersama di satu meja panjang dengan menu dari bahan pangan Flores: jagung titi, sorgum, ikan bakar, dan kopi Bajawa.
 - Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_008
+- Layout poster: `V2_ATMOSPHERIC_CENTER`
 
 **Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
 
 **Caption:**
 
-> Ingin tahu cara mengolah hasil kebun lokal jadi hidangan yang lezat? 🌿
+> Makan malam bersama dalam kehangatan satu meja panjang yang merayakan kekayaan rasa Flores. 🌿
 >
-> Demo Masak Sayur Organik Musiman bersama Chef Ratna Wijaya mengajakmu melihat langsung demo memasak sayur organik musiman dari kebun mitra Javara.
+> Jamuan Long Table Rasa Flores bersama Chef Rina & Dapur Flores menghadirkan makan malam istimewa dengan menu dari bahan pangan Flores: jagung titi, sorgum, ikan bakar, dan kopi Bajawa.
 >
-> Setiap bahan sayuran organik membawa cerita tentang petani kecil yang merawat tanah dengan penuh ketekunan.
+> Setiap sajian membawa cerita tentang tanah, tradisi, dan petani lokal yang merawat pangan warisan Nusantara.
 >
-> 🗓️ Sabtu, 6 Februari 2027
-> ⏰ 10.30 WIB
-> 📍 Kebun Kumara Urban Space, Situ Gintung, Tangerang Selatan
-> 👥 Kuota 40 orang
+> 🗓️ Sabtu, 20 Februari 2027
+> ⏰ 18.00 WIB
+> 📍 Taman Langsat, Jakarta Selatan
+> 👥 Kuota 40 peserta
 >
-> 📝 Daftar segera di sini: https://asah-a26-cs286.web.app/events/evt_uji_008
+> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_008
 >
-> Ingin lebih dekat dengan ragam produk pangan lokal? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
+> Ingin tahu lebih banyak tentang pangan lokal? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
 >
-> Sampai jumpa!
+> Sampai jumpa di meja makan!
 >
-> #DemoMasakSayurOrganik #KulinerSehat #SayurOrganik #PanganLokal #JavaraIndonesia
+> #JamuanLongTableRasaFlores #KulinerFlores #PanganWarisan #JavaraIndonesia
 
 Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
 
@@ -417,38 +419,39 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 | Naufal Falah Abdurrazaq |  |  |  |  |  |
 | Aminadab Yunus |  |  |  |  |  |
 
-## Event 9: Workshop Mengolah Singkong Jadi Kudapan
+## Event 9: Bazar Produk Pangan Lokal Akhir Tahun
 
 **Data event (acuan ketepatan):**
 
-- Tema: Pangan Lokal
-- Waktu: Sabtu, 13 Februari 2027, 10.00 WIB
-- Lokasi: Javara Flagship Store, Jl. Kemang Raya No. 55, Jakarta Selatan
-- Kolaborator: Ibu Lastri Handayani
-- Kuota: 25 peserta
-- Deskripsi admin: Mengolah singkong menjadi kudapan modern tanpa menghilangkan cita rasa asli.
+- Tema: shop
+- Waktu: Senin, 28 Desember 2026, 09.00 WIB
+- Lokasi: Javara Store Kemang, Jakarta Selatan
+- Kolaborator: UMKM Mitra Javara
+- Kuota: 200 peserta
+- Deskripsi admin: Belanja produk pangan lokal pilihan Javara dengan harga spesial: madu hutan, gula kelapa, garam laut, rempah, dan hampers akhir tahun.
 - Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_009
+- Layout poster: `V3_BOTANICAL_LIGHT`
 
 **Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
 
 **Caption:**
 
-> Pernahkah kamu membayangkan singkong diolah menjadi kudapan modern yang lezat? 🍠
+> Sudah siap menyambut akhir tahun dengan produk pangan terbaik dari petani lokal? 🌿
 >
-> Dalam Workshop Mengolah Singkong Jadi Kudapan bersama Ibu Lastri Handayani, peserta akan belajar mengolah singkong menjadi kudapan modern tanpa menghilangkan cita rasa asli.
+> Bazar Produk Pangan Lokal Akhir Tahun bersama UMKM Mitra Javara mengajakmu belanja produk pangan lokal pilihan Javara. Ada madu hutan, gula kelapa, garam laut, rempah, dan hampers akhir tahun untuk melengkapi momen spesialmu.
 >
-> Pangan lokal seperti singkong menyimpan potensi besar yang terus dirawat oleh para petani di berbagai daerah Nusantara.
+> Dibalik setiap produk yang kamu bawa pulang, ada kisah dedikasi para produsen lokal yang merawat keanekaragaman pangan Nusantara.
 >
-> 🗓️ Sabtu, 13 Februari 2027
-> ⏰ 10.00 WIB
-> 📍 Javara Flagship Store, Jl. Kemang Raya No. 55, Jakarta Selatan
-> 👥 Kuota 25 peserta
+> 🗓️ Senin, 28 Desember 2026
+> ⏰ 09.00 WIB
+> 📍 Javara Store Kemang, Jakarta Selatan
+> 👥 Kuota 200 peserta
 >
-> 📝 Pendaftaran dapat diakses di sini: https://asah-a26-cs286.web.app/events/evt_uji_009
+> 📝 Daftar segera melalui link ini: https://asah-a26-cs286.web.app/events/evt_uji_009
 >
-> Sampai jumpa di Kemang!
+> Sampai jumpa di Javara Culture!
 >
-> #WorkshopSingkong #PanganLokal #KudapanNusantara #JavaraCulture #JavaraIndonesia
+> #BazarPanganLokal #ProdukLokal #UMKMMitraJavara #PanganLokal #JavaraIndonesia
 
 Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
 
@@ -465,38 +468,41 @@ Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolab
 | Naufal Falah Abdurrazaq |  |  |  |  |  |
 | Aminadab Yunus |  |  |  |  |  |
 
-## Event 10: Bazar Produk Petani & Komunitas
+## Event 10: Kolaborasi Penenun Ikat & Perajin Bambu Flores
 
 **Data event (acuan ketepatan):**
 
-- Tema: Pasar & Komunitas
-- Waktu: Sabtu, 20 Februari 2027, 09.00 WIB
-- Lokasi: Javara Flagship Store, Jl. Kemang Raya No. 55, Jakarta Selatan
-- Kolaborator: Komunitas Pangan Lokal Kemang
-- Kuota: 150 peserta
-- Deskripsi admin: Bazar produk petani dan komunitas pangan lokal di area toko.
+- Tema: artisan_collab
+- Waktu: Sabtu, 6 Maret 2027, 13.00 WIB
+- Lokasi: Dia.Lo.Gue Artspace, Kemang
+- Kolaborator: Kolektif Penenun Sikka & Perajin Bambu Ngada
+- Kuota: 80 peserta
+- Deskripsi admin: Pameran dan demo karya penenun ikat dan perajin bambu dari Flores, lengkap dengan cerita di balik motif dan teknik pembuatannya. Karya tersedia untuk dibeli.
 - Tautan daftar: https://asah-a26-cs286.web.app/events/evt_uji_010
+- Layout poster: `V4_SPLIT_PANEL`
 
-**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `default-background` (fallback)
+**Model:** caption `gemini-3.5-flash-lite` · 4:5 `gemini-3.1-flash-image` · 9:16 `gemini-3.1-flash-image`
 
 **Caption:**
 
-> Mendukung petani kecil dan masyarakat adat kini bisa dimulai dari langkah sederhana di sekitar kita. 🌿
+> Sudahkah kamu melihat langsung keindahan tenun ikat dan kerajinan bambu dari Flores? 🌿
 >
-> Bazar Produk Petani & Komunitas menghadirkan Komunitas Pangan Lokal Kemang untuk merayakan kekayaan pangan lokal bersama. Temukan berbagai produk langsung dari produsen dalam acara bazar produk petani dan komunitas pangan lokal di area toko.
+> Kolaborasi Penenun Ikat & Perajin Bambu Flores bersama Kolektif Penenun Sikka & Perajin Bambu Ngada menghadirkan pameran dan demo karya dari Flores. Temukan cerita di balik motif dan teknik pembuatannya, serta berbagai karya yang tersedia untuk dibeli.
 >
-> Setiap produk yang hadir membawa cerita tentang daerah asal dan tangan-tangan terampil yang merawat keanekaragaman pangan Nusantara.
+> Setiap karya membawa cerita tentang budaya dan keterampilan masyarakat lokal yang diwariskan turun-temurun.
 >
-> 🗓️ Sabtu, 20 Februari 2027
-> ⏰ 09.00 WIB
-> 📍 Javara Flagship Store, Jl. Kemang Raya No. 55, Jakarta Selatan
-> 👥 Kuota 150 orang
+> 🗓️ Sabtu, 6 Maret 2027
+> ⏰ 13.00 WIB
+> 📍 Dia.Lo.Gue Artspace, Kemang
+> 👥 Kuota 80 orang
 >
-> 📝 Daftar di sini: https://asah-a26-cs286.web.app/events/evt_uji_010
+> 📝 Daftar segera di sini: https://asah-a26-cs286.web.app/events/evt_uji_010
 >
-> Sampai jumpa di Javara!
+> Ingin mengenal lebih banyak karya dan pangan artisan lokal? Mampir juga ke Javara Store Kemang, Jl. Kemang Utara A No. 3, Jakarta Selatan.
 >
-> #BazarProdukPetaniKomunitas #PasarKomunitas #PanganLokal #PetaniLokal #JavaraIndonesia
+> Sampai jumpa di sana!
+>
+> #KolektifPenenunSikka #PerajinBambuNgada #KerajinanFlores #PanganLokal #JavaraIndonesia
 
 Cek otomatis caption: judul ✅ · tanggal ✅ · jam ✅ · lokasi ✅ · kolaborator ✅ · tautan daftar ✅
 
