@@ -48,4 +48,4 @@ Uji kualitas jawaban RAG untuk pertanyaan info Javara. Setiap pertanyaan punya j
 - **Perbandingan dengan SLM tidak dilakukan.** SLM `gemma4:e2b` dinonaktifkan karena di Cloud Run tanpa GPU satu jawaban butuh ±75 detik, jauh di atas batas 17 detik.
 - Penilaian ketepatan dan halusinasi dilakukan manual oleh tim terhadap jawaban acuan.
 
-Data mentah: `eval/out/rag_gemini.csv` (termasuk potongan teks yang terambil dan jaraknya).
+Data mentah (termasuk potongan teks yang terambil dan jaraknya) disimpan lokal di `eval/out/rag_gemini.csv` saat uji dan tidak dimasukkan ke repo (folder `out/` di-gitignore). Jalankan ulang perintah di atas untuk membuatnya kembali.
