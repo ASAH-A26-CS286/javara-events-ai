@@ -332,7 +332,7 @@ Detail, pemeriksaan akses privat, warm-up, dan cara membandingkan kandidat model
 | `uv run python -m eval.promo_sheet generate` / `summarize` | Buat lembar penilaian draft promosi dari generator live, lalu hitung rekap skornya |
 | `uv run python training/train_intent.py --compare` / `training/train_sentiment.py --compare` | Reproduksi tabel perbandingan model ([§5.1](#perbandingan-model)) |
 
-- **Ringkasan bukti pengujian:** **315 test lulus, 1 di-skip** di 21 file `pytest`. Test yang di-skip adalah uji paritas 150 sampel model intent, yang hanya berjalan jika `INTENT_TEST_CSV` diarahkan ke `intent_test.csv` dari `javara-events-data`.
+- **Ringkasan bukti pengujian:** **346 test lulus, 1 di-skip** di 21 file `pytest`. Test yang di-skip adalah uji paritas 150 sampel model intent, yang hanya berjalan jika `INTENT_TEST_CSV` diarahkan ke `intent_test.csv` dari `javara-events-data`.
 - **Tanpa panggilan eksternal:** test tidak pernah memanggil Gemini atau SLM. Provider dan compositor gambar diganti fake (lihat `tests/test_caption.py`, `tests/test_image.py`, `tests/test_rag_chain.py`, `tests/test_slm.py`). Test rantai fallback di `tests/test_image.py` juga memakai compositor palsu; `tests/test_image_compose.py` menjalankan compositor asli.
 - **CI otomatis ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** menjalankan `uv sync --frozen`, `ruff check`, `ruff format --check`, dan `pytest` pada setiap PR dan push ke `main`.
 - **Pre-commit hook ([.pre-commit-config.yaml](.pre-commit-config.yaml)):** `ruff` dan `detect-secrets` berjalan sebelum commit lokal.
