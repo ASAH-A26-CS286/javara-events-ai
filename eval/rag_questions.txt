@@ -1,0 +1,19 @@
+# Uji RAG info_javara: 15 pertanyaan dengan jawaban acuan dari knowledge base
+# (javara-events-data/data/knowledge-base). Dipakai oleh eval/try_rag.py.
+# Satu pertanyaan per baris; '#' = komentar.
+# 1-12 punya jawaban di KB; 13-15 sengaja tidak ada di KB dan harus dijawab "belum punya informasi".
+Siapa pendiri Javara dan sejak kapan berdiri?
+Alamat toko Javara di Kemang di mana?
+Konsep Shop, Eat, Learn itu apa?
+ExploRasa itu kegiatan apa?
+Selain Kemang, Javara Culture ada di mana lagi?
+Javara bekerja sama dengan berapa petani?
+Berapa produk Javara yang bersertifikat organik dan halal?
+Javara jual beras jenis apa saja?
+Ada tepung bebas gluten nggak?
+Garam apa saja yang dijual Javara?
+Javara pernah dapat penghargaan apa?
+Bisa bayar tiket event lewat aplikasi?
+Toko Kemang buka jam berapa?
+Ada parkir mobil di toko Kemang?
+Harga madu Sialang berapa?
