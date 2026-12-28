@@ -110,7 +110,7 @@ Bentuk request dan response mengikuti kontrak API tim (`api-contract.md` di `jav
 
 ### 5.1 Model Intent & Sentimen
 
-> **Keduanya dilatih dan dilayani service ini:** intent `tfidf-logreg-v1`, sentimen `tfidf-logreg-sentiment-v1`.
+> **Keduanya dilatih dan dilayani service ini:** intent `tfidf-logreg-v1`, sentimen `tfidf-logreg-sentiment-v2`.
 
 Kedua model klasifikasi dilatih tim dari dataset berlabel di `javara-events-data`. Keduanya tidak memakai model pretrained siap pakai, AutoML, maupun API LLM proprietary. Repo ini melayani bundle hasil ekspor: pemuatan dan inferensi di `app/ml/`, preprocessing (sama dengan saat pelatihan) di `app/nlp/`. Detail setiap bundle, pemeriksaan saat startup, dan evaluasi lengkap: [`docs/intent-model.md`](docs/intent-model.md) dan [`docs/sentiment-model.md`](docs/sentiment-model.md).
 
@@ -120,11 +120,11 @@ Kedua model klasifikasi dilatih tim dari dataset berlabel di `javara-events-data
 
 | | Intent | Sentimen |
 | --- | --- | --- |
-| Sumber | `javara-events-data` (`data/intent/intent_train.csv`, `intent_test.csv`; dataset `intent-v1.2.0`) | `javara-events-data` (`data/sentiment/feedback_train.csv`, `feedback_test.csv`) |
-| Baris (latih / uji) | 450 / 150 | 320 / 80 |
+| Sumber | `javara-events-data` (`data/intent/intent_train.csv`, `intent_test.csv`; dataset `intent-v1.2.0`) | `javara-events-data` (`data/sentiment/feedback_train.csv`, `feedback_train_supplement.csv`, `feedback_test.csv`, `feedback_challenge.csv`) |
+| Baris (latih / uji) | 450 / 150 | 860 (320 utama + 540 suplemen) / 80, ditambah 100 baris set tantangan |
 | Kelas | `tanya_event`, `cara_daftar`, `info_javara`, `hubungi_admin`, `di_luar_konteks` | `positive`, `negative` |
-| Keseimbangan kelas | Seimbang: 90 latih / 30 uji per kelas | Seimbang: 160 latih / 40 uji per kelas |
-| Pembagian | 75/25 per klaster parafrasa (`cluster_id`): 3 varian satu kalimat (formal, informal, typo/slang) tidak pernah muncul di latih dan uji sekaligus | 80/20 per klaster skenario (`cluster_id`, 80 latih / 20 uji, tanpa overlap): tiap skenario ditulis dalam 4 gaya (formal, informal, typo/slang, implisit) yang tetap di satu bagian |
+| Keseimbangan kelas | Seimbang: 90 latih / 30 uji per kelas | Seimbang: 430 latih / 40 uji / 50 tantangan per kelas |
+| Pembagian | 75/25 per klaster parafrasa (`cluster_id`): 3 varian satu kalimat (formal, informal, typo/slang) tidak pernah muncul di latih dan uji sekaligus | 80/20 per klaster skenario (`cluster_id`, 80 latih / 20 uji, tanpa overlap): tiap skenario ditulis dalam 4 gaya (formal, informal, typo/slang, implisit) yang tetap di satu bagian. Suplemen hanya untuk latih, set tantangan hanya untuk evaluasi |
 
 #### Preprocessing
 
@@ -138,7 +138,11 @@ Kedua model klasifikasi dilatih tim dari dataset berlabel di `javara-events-data
 
 Kelas sudah seimbang; classifier juga memakai `class_weight="balanced"`.
 
-**Sentimen:** `preprocess_text()` yang sama (`v1.0.0`), lalu dua set fitur TF-IDF yang digabung dengan `FeatureUnion`: unigram kata dan n-gram karakter 3–5 (`char_wb`), keduanya `min_df=2` dan `sublinear_tf`. N-gram karakter membantu menangani typo dan slang. Kelas sudah seimbang.
+**Sentimen** (`app/nlp/sentiment_preprocessing.py`, `sentiment-v1.0.0`): langkah 1–4 di atas, ditambah:
+
+1. Huruf yang diulang tiga kali atau lebih dipendekkan (`bangettt` → `banget`).
+2. Dua kata setelah kata negasi ditandai (`tidak enak` → `tidak neg_enak`), sampai tanda baca atau kata sambung. TF-IDF tidak melihat urutan kata, jadi tanpa tanda ini "enak" dan "tidak enak" berbagi fitur yang sama.
+3. TF-IDF di dalam pipeline model: unigram kata (`min_df=1`) dan n-gram karakter 2–5 (`char_wb`, `min_df=2`), keduanya `sublinear_tf`. N-gram karakter membantu menangani typo dan slang.
 
 #### Perbandingan Model
 
@@ -154,15 +158,17 @@ Metrik: **F1-macro** pada split uji yang sama untuk semua kandidat.
 | TF-IDF + Logistic Regression, default scikit-learn (sebelum tuning) | 0.742 ± 0.027 | 0.852 | 0.853 | `TfidfVectorizer()` + `LogisticRegression()` |
 | TF-IDF + Logistic Regression, tuned (`tfidf-logreg-v1`) | **0.749 ± 0.035** | **0.846** | **0.847** | Dipilih. `C=1.0`, `newton-cg`, `class_weight="balanced"` |
 
-**Sentimen.** Dipilih berdasarkan cross-validation 5-fold `StratifiedGroupKFold` atas split latih (dikelompokkan per `cluster_id`); split uji baru dipakai setelah pemilihan. Semua kandidat memakai preprocessing, fold CV, dan split uji yang sama. Reproduksi tabel: `uv run python training/train_sentiment.py --compare`.
+**Sentimen.** v1 sering salah pada ulasan pendek. Data latihnya tidak memuat kata seperti "bagus", "enak", dan "jelek", dan negasi tidak dibedakan. v2 menambah data suplemen dan penandaan negasi. CV 5-fold `StratifiedGroupKFold` dinilai hanya pada 320 baris latih utama, supaya baris dengan dan tanpa suplemen sebanding. Set tantangan berisi 100 ulasan pendek dan negasi yang tidak dipakai melatih. Reproduksi tabel: `uv run python training/train_sentiment.py --compare`; pemilihan konfigurasi: `--tune`.
 
-| Model / konfigurasi | CV F1-macro (mean ± std) | Test F1-macro | Test accuracy | Catatan |
+| Model / konfigurasi | CV F1-macro (mean ± std) | Test F1-macro | Tantangan F1-macro | Catatan |
 | --- | --- | --- | --- | --- |
-| Baseline kelas terbanyak (`DummyClassifier`) | 0.333 ± 0.000 | 0.333 | 0.500 | Batas bawah: selalu menebak satu kelas |
-| TF-IDF kata (1,2) + Logistic Regression (baseline) | 0.679 ± 0.059 | 0.687 | 0.688 | |
-| TF-IDF kata (1,2) + MultinomialNB (baseline) | 0.689 ± 0.076 | 0.723 | 0.725 | |
-| TF-IDF kata + karakter + MultinomialNB (tuned) | 0.710 ± 0.072 | 0.670 | 0.675 | `alpha=1.0`, kata `min_df=1` |
-| TF-IDF kata + karakter + Logistic Regression (tuned, `tfidf-logreg-sentiment-v1`) | **0.714 ± 0.063** | **0.725** | **0.725** | Dipilih. `C=0.5` |
+| Baseline kelas terbanyak (`DummyClassifier`) | 0.333 ± 0.000 | 0.333 | 0.333 | Batas bawah |
+| v1: TF-IDF kata + karakter + Logistic Regression | 0.714 ± 0.063 | 0.725 | 0.589 | Model sebelumnya |
+| v1 + penandaan negasi | 0.715 ± 0.067 | 0.737 | 0.603 | |
+| v1 + data suplemen | 0.729 ± 0.017 | 0.736 | 0.719 | |
+| v1 + penandaan negasi + data suplemen | 0.742 ± 0.018 | 0.762 | 0.758 | |
+| Fitur v2 + MultinomialNB | 0.752 ± 0.021 | 0.774 | 0.798 | Setara v2; selisih di bawah std antar-fold |
+| **v2: fitur v2 + Logistic Regression** (`tfidf-logreg-sentiment-v2`) | **0.748 ± 0.020** | **0.749** | **0.788** | Dipilih. `C=4.0` |
 
 #### Model Terpilih
 
@@ -171,27 +177,27 @@ Metrik: **F1-macro** pada split uji yang sama untuk semua kandidat.
   - LinearSVC hampir setara (0,745), tetapi tidak punya `predict_proba`, padahal threshold yang menentukan kapan chat meminta peserta mengulang butuh skor probabilitas. MultinomialNB tertinggal sekitar 0,08 F1-macro CV.
   - Di split uji, model terpilih punya F1 lebih tinggi daripada LinearSVC pada 4 dari 5 kelas. Kelas terlemah keduanya adalah `tanya_event` (F1 0,712 vs. 0,678): 7 dari 9 kesalahannya diprediksi sebagai `info_javara`, karena keduanya bertanya tentang Javara dan event-nya. Confusion matrix dan skor per kelas: [`docs/intent-model.md`](docs/intent-model.md#analisis-error-data-test-n--150).
   - **Threshold keyakinan 0,30.** Dengan 5 kelas, probabilitas tertinggi biasanya berada di 0,33–0,55. Threshold lama 0,60 hanya meloloskan 5,6% prediksi out-of-fold (25/450); 0,30 meloloskan 82,2% (370/450) dengan akurasi prediksi yakin 0,789.
-- **Sentimen:** TF-IDF kata + karakter + Logistic Regression (`tfidf-logreg-sentiment-v1`).
-  - F1-macro CV tertinggi dari kelima kandidat.
-  - Di split uji, baseline MultinomialNB hampir setara (0,723), tetapi model terpilih unggul di CV dan lebih merata antar-kelas (F1 `negative` 0,732 / `positive` 0,718, vs. 0,744 / 0,703).
-  - Titik lemah: feedback `implicit` dan `typo_slang` (akurasi masing-masing 0,60) serta komentar soal pendaftaran/kehadiran (0,50). Detail di [`docs/sentiment-model.md`](docs/sentiment-model.md).
+- **Sentimen:** TF-IDF kata + karakter + Logistic Regression (`tfidf-logreg-sentiment-v2`).
+  - Kenaikan terbesar ada pada ulasan pendek: 60 → 79 dari 100 ulasan tantangan benar. Pada split uji lama kenaikannya kecil (58 → 60 dari 80).
+  - Penandaan negasi dan data suplemen saling melengkapi: masing-masing sendiri memberi hasil lebih rendah daripada gabungannya.
+  - Titik lemah: feedback `implicit` (akurasi 0,60) dan komentar soal pendaftaran/kehadiran (0,50) belum membaik. Detail di [`docs/sentiment-model.md`](docs/sentiment-model.md).
 
 #### Efek Tuning
 
-Kedua model di-tuning berdasarkan F1-macro CV (hanya split latih). Tidak ada augmentasi data.
+Kedua model di-tuning berdasarkan F1-macro CV (hanya data latih). Model intent tidak memakai data tambahan; model sentimen memakai data suplemen.
 
 | Model | Sebelum tuning (CV / test F1-macro) | Sesudah tuning (CV / test F1-macro) | Perubahan (CV / test) |
 | --- | --- | --- | --- |
-| Sentimen (Logistic Regression) | 0.679 / 0.687 | 0.714 / 0.725 | **+0.035 / +0.038** |
+| Sentimen (v1 → v2) | 0.714 / 0.725 | 0.748 / 0.749 | **+0.034 / +0.024** |
 | Intent (Logistic Regression) | 0.742 / 0.852 | 0.749 / 0.846 | +0.007 / −0.006 |
 
-- **Sentimen: tuning membantu.** Sebelum: TF-IDF unigram + bigram kata dan `LogisticRegression()` default. Sesudah: TF-IDF unigram kata ditambah n-gram karakter (`char_wb` 3–5), keduanya `min_df=2`, dan `C=0.5`. F1-macro CV dan uji sama-sama naik sekitar 0,04.
+- **Sentimen: data dan preprocessing lebih berpengaruh daripada hyperparameter.** Pada data latih gabungan, konfigurasi terbaik tanpa penandaan negasi mencapai F1-macro CV 0,628, sedangkan dengan penandaan 0,732. Di antara konfigurasi dengan penandaan negasi, sepuluh teratas hanya terpaut 0,01.
 - **Intent: tuning hampir tidak berpengaruh.**
   - Setelan tuned hanya berbeda dari default pada `sublinear_tf`, solver `newton-cg`, dan `class_weight="balanced"` (`C=1.0` adalah default, dan split latih sudah 90 baris per kelas).
   - Kenaikan CV 0,007 jauh di dalam sebaran antar-fold (± 0,035), dan F1 uji turun 0,006. Setelan tuned tetap dipakai karena dipilih lewat CV sebelum split uji dipakai.
   - Untuk intent, pilihan algoritma lebih berpengaruh daripada tuning: MultinomialNB 0,670 F1-macro CV, Logistic Regression 0,749.
 
-**Artefak model:** `models/intent/tfidf-logreg-v1/` dan `models/sentiment/tfidf-logreg-sentiment-v1/` (masing-masing `model.joblib`, `labels.json`, `metadata.json`, `checksum.sha256`). Path bisa diganti lewat `INTENT_MODEL_DIR` dan `SENTIMENT_MODEL_DIR`. Kedua bundle direproduksi dari CSV `javara-events-data` dengan `uv run python training/train_intent.py` dan `uv run python training/train_sentiment.py`; lihat [`training/README.md`](training/README.md).
+**Artefak model:** `models/intent/tfidf-logreg-v1/` dan `models/sentiment/tfidf-logreg-sentiment-v2/` (masing-masing `model.joblib`, `labels.json`, `metadata.json`, `checksum.sha256`). Path bisa diganti lewat `INTENT_MODEL_DIR` dan `SENTIMENT_MODEL_DIR`. Bundle sentimen v1 tetap disimpan untuk rollback: arahkan `SENTIMENT_MODEL_DIR` ke `models/sentiment/tfidf-logreg-sentiment-v1`. Kedua bundle direproduksi dari CSV `javara-events-data` dengan `uv run python training/train_intent.py` dan `uv run python training/train_sentiment.py`; lihat [`training/README.md`](training/README.md).
 
 ### 5.2 Asisten Chat (`/chat`)
 
@@ -332,7 +338,7 @@ Detail, pemeriksaan akses privat, warm-up, dan cara membandingkan kandidat model
 | `uv run python -m eval.promo_sheet generate` / `summarize` | Buat lembar penilaian draft promosi dari generator live, lalu hitung rekap skornya |
 | `uv run python training/train_intent.py --compare` / `training/train_sentiment.py --compare` | Reproduksi tabel perbandingan model ([§5.1](#perbandingan-model)) |
 
-- **Ringkasan bukti pengujian:** **346 test lulus, 1 di-skip** di 21 file `pytest`. Test yang di-skip adalah uji paritas 150 sampel model intent, yang hanya berjalan jika `INTENT_TEST_CSV` diarahkan ke `intent_test.csv` dari `javara-events-data`.
+- **Ringkasan bukti pengujian:** **367 test lulus, 1 di-skip** di 22 file `pytest`. Test yang di-skip adalah uji paritas 150 sampel model intent, yang hanya berjalan jika `INTENT_TEST_CSV` diarahkan ke `intent_test.csv` dari `javara-events-data`.
 - **Tanpa panggilan eksternal:** test tidak pernah memanggil Gemini atau SLM. Provider dan compositor gambar diganti fake (lihat `tests/test_caption.py`, `tests/test_image.py`, `tests/test_rag_chain.py`, `tests/test_slm.py`). Test rantai fallback di `tests/test_image.py` juga memakai compositor palsu; `tests/test_image_compose.py` menjalankan compositor asli.
 - **CI otomatis ([.github/workflows/ci.yml](.github/workflows/ci.yml)):** menjalankan `uv sync --frozen`, `ruff check`, `ruff format --check`, dan `pytest` pada setiap PR dan push ke `main`.
 - **Pre-commit hook ([.pre-commit-config.yaml](.pre-commit-config.yaml)):** `ruff` dan `detect-secrets` berjalan sebelum commit lokal.
@@ -404,7 +410,7 @@ javara-events-ai/
 
 - **Knowledge base (RAG):** disediakan tim Data Science ([`javara-events-data/data/knowledge-base/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/knowledge-base)); setiap dokumen mencantumkan `source`-nya sendiri. `tests/fixtures/kb/` adalah data contoh karangan, khusus untuk test.
 - **Dataset intent:** data sintetis, 600 ujaran bahasa Indonesia (450 latih / 150 uji), dibuat tim Data Science: [`javara-events-data/data/intent/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/intent).
-- **Dataset sentimen:** feedback peserta sintetis, 400 baris (320 latih / 80 uji), dibuat tim Data Science: [`javara-events-data/data/sentiment/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/sentiment). Detail keduanya ada di [§5.1](#51-model-intent--sentimen).
+- **Dataset sentimen:** feedback peserta sintetis, 400 baris utama (320 latih / 80 uji), 540 baris suplemen latih, dan 100 baris set tantangan: [`javara-events-data/data/sentiment/`](https://github.com/ASAH-A26-CS286/javara-events-data/tree/main/data/sentiment). Detail keduanya ada di [§5.1](#51-model-intent--sentimen).
 - **Profil brand** (`app/prompts/brand_profile_v1.yaml`): dokumen use case Javara x Dicoding, artikel media publik tentang Javara, dan analisis unggahan Instagram publik. Setiap poin di berkas itu menyebut sumbernya.
 - **Background poster bawaan:** dibuat dengan Gemini; detail di [`app/assets/backgrounds/SOURCE.md`](app/assets/backgrounds/SOURCE.md).
 - **Font poster** (`app/assets/fonts/`): Noto Serif dan Noto Sans dari [notofonts](https://github.com/notofonts/latin-greek-cyrillic) (SIL Open Font License 1.1, `OFL.txt`), serta DejaVu Serif Bold dari [DejaVu Fonts](https://github.com/dejavu-fonts/dejavu-fonts) 2.37 (lisensi Bitstream Vera, `LICENSE-DejaVu.txt`).
@@ -434,10 +440,10 @@ javara-events-ai/
 
 ## 10. Keterbatasan
 
-- **Data sintetis.** Dataset intent (600 ujaran) dan sentimen (400 ulasan) dibuat oleh tim Data Science, bukan pesan atau feedback peserta nyata. Skor di [§5.1](#51-model-intent--sentimen) mengukur model pada data uji sintetis, jadi skor dan threshold intent (0,30) perlu dicek ulang setelah ada data nyata.
+- **Data sintetis.** Dataset intent (600 ujaran) dan sentimen (400 ulasan utama, 540 suplemen, 100 tantangan) dibuat oleh tim Data Science, bukan pesan atau feedback peserta nyata. Skor di [§5.1](#51-model-intent--sentimen) mengukur model pada data uji sintetis, jadi skor dan threshold intent (0,30) perlu dicek ulang setelah ada data nyata.
 - **Pertanyaan di luar cakupan.** Dari 14 pertanyaan uji, 7 ditolak, 2 diminta mengulang, dan 5 mendapat balasan dari alur lain (mis. langkah pendaftaran event untuk "cara daftar CPNS"). Tidak ada jawaban yang dikarang, karena hanya `info_javara` yang memanggil LLM. Perbaikannya butuh contoh `di_luar_konteks` baru di dataset `javara-events-data`; lihat [Pertanyaan di Luar Cakupan](#pertanyaan-di-luar-cakupan).
 - **Model intent.** Kelas terlemah adalah `tanya_event` (F1 0,712): 7 dari 9 kesalahannya terbaca sebagai `info_javara`. *Event guard* mengurangi masalah ini, tetapi tidak menghilangkannya.
-- **Model sentimen.** Hanya dua kelas (`positive`/`negative`), tanpa `neutral`. Akurasi paling rendah ada pada feedback implisit dan typo/slang (0,60) serta komentar tentang pendaftaran atau kehadiran (0,50).
+- **Model sentimen.** Hanya dua kelas (`positive`/`negative`), tanpa `neutral`. Akurasi paling rendah ada pada feedback implisit (0,60) dan komentar tentang pendaftaran atau kehadiran (0,50). Ulasan positif lebih sering salah dibaca negatif daripada sebaliknya (recall `positive` 0,68, `negative` 0,83 di split uji).
 - **Chatbot.** Setiap pesan dijawab tanpa riwayat percakapan (*single-turn*). Jawaban `info_javara` hanya bersumber dari knowledge base: pertanyaan yang tidak tercakup dijawab "belum punya informasi" dan diarahkan ke admin.
 - **Latensi SLM.** Service SLM berjalan di CPU dengan `min-instances 0`. Permintaan pertama setelah idle bisa melewati batas 17 detik, lalu dijawab Gemini sebagai cadangan. Panaskan service sebelum demo (lihat [`slm/README.md`](slm/README.md)).
 - **Kuota Gemini.** Caption, background poster, embedding RAG, dan cadangan jawaban RAG bergantung pada Gemini, yang kuota hariannya terbatas. Saat Gemini gagal, caption memakai template, poster memakai background bawaan, dan pertanyaan `info_javara` dijawab dengan template "layanan sedang sibuk".
