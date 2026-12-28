@@ -47,7 +47,7 @@ class PredictSentimentResponse(BaseModel):
                 {
                     "sentiment": "positive",
                     "confidence": 0.94,
-                    "model_used": "tfidf-logreg-sentiment-v1",
+                    "model_used": "tfidf-logreg-sentiment-v2",
                 }
             ]
         }
@@ -107,7 +107,7 @@ class SentimentBatchResponse(BaseModel):
                         {"id": "fb_001", "sentiment": "positive", "confidence": 0.94},
                         {"id": "fb_002", "sentiment": "negative", "confidence": 0.88},
                     ],
-                    "model_used": "tfidf-logreg-sentiment-v1",
+                    "model_used": "tfidf-logreg-sentiment-v2",
                 }
             ]
         }

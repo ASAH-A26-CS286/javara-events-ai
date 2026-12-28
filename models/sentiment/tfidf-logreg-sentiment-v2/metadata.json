@@ -1,0 +1,140 @@
+{
+  "model_name": "tfidf-logreg-sentiment",
+  "model_version": "v2",
+  "trained_at": "2026-12-28T04:46:49Z",
+  "dataset_version": "feedback-v1+supplement-v1",
+  "data_provenance": {
+    "train": {
+      "path": "data/sentiment/feedback_train.csv",
+      "sha256": "df8ca36000f77913b3449dcb1ff6ffb4f2c03a5939cb0874bb480179a9e02e79",
+      "rows": 320,
+      "git_remote": "git@github.com:ASAH-A26-CS286/javara-events-data.git",
+      "git_commit": "4e933ca512ed6d8d7dc5080b2fd31ed7bb1c5817",
+      "dirty": false
+    },
+    "supplement": {
+      "path": "data/sentiment/feedback_train_supplement.csv",
+      "sha256": "c8e26b5378f23d24d78042fda449157794874c8bd093286a3c8e3206446de4bf",
+      "rows": 540,
+      "git_remote": "git@github.com:ASAH-A26-CS286/javara-events-data.git",
+      "git_commit": "4e933ca512ed6d8d7dc5080b2fd31ed7bb1c5817",
+      "dirty": false
+    },
+    "test": {
+      "path": "data/sentiment/feedback_test.csv",
+      "sha256": "be1d0a276c4363f92831f1d90c7a357187215006d586e522c43695a79b04699a",
+      "rows": 80,
+      "git_remote": "git@github.com:ASAH-A26-CS286/javara-events-data.git",
+      "git_commit": "4e933ca512ed6d8d7dc5080b2fd31ed7bb1c5817",
+      "dirty": false
+    },
+    "challenge": {
+      "path": "data/sentiment/feedback_challenge.csv",
+      "sha256": "2e269be2237cfb8b1a1acb39e4312cd3b63480c71a150461b5921c5f1efeeaac",
+      "rows": 100,
+      "git_remote": "git@github.com:ASAH-A26-CS286/javara-events-data.git",
+      "git_commit": "4e933ca512ed6d8d7dc5080b2fd31ed7bb1c5817",
+      "dirty": false
+    }
+  },
+  "python_version": "3.12.13",
+  "sklearn_version": "1.9.1",
+  "joblib_version": "1.6.0",
+  "label_order": [
+    "negative",
+    "positive"
+  ],
+  "threshold": 0.5,
+  "metrics": {
+    "cv_macro_f1": 0.748278,
+    "cv_macro_f1_std": 0.019856,
+    "oof_accuracy": 0.75,
+    "oof_f1_macro": 0.749912,
+    "test_accuracy": 0.75,
+    "test_macro_f1": 0.748586,
+    "per_class_test": {
+      "negative": {
+        "precision": 0.7174,
+        "recall": 0.825,
+        "f1": 0.7674,
+        "support": 40
+      },
+      "positive": {
+        "precision": 0.7941,
+        "recall": 0.675,
+        "f1": 0.7297,
+        "support": 40
+      }
+    },
+    "confusion_matrix_test": {
+      "labels": [
+        "negative",
+        "positive"
+      ],
+      "matrix": [
+        [
+          33,
+          7
+        ],
+        [
+          13,
+          27
+        ]
+      ]
+    },
+    "challenge_accuracy": 0.79,
+    "challenge_macro_f1": 0.788285,
+    "per_class_challenge": {
+      "negative": {
+        "precision": 0.7458,
+        "recall": 0.88,
+        "f1": 0.8073,
+        "support": 50
+      },
+      "positive": {
+        "precision": 0.8537,
+        "recall": 0.7,
+        "f1": 0.7692,
+        "support": 50
+      }
+    },
+    "confusion_matrix_challenge": {
+      "labels": [
+        "negative",
+        "positive"
+      ],
+      "matrix": [
+        [
+          44,
+          6
+        ],
+        [
+          15,
+          35
+        ]
+      ]
+    },
+    "dataset": {
+      "train_rows": 320,
+      "supplement_rows": 540,
+      "test_rows": 80,
+      "challenge_rows": 100
+    }
+  },
+  "preprocessing_version": "sentiment-v1.0.0",
+  "score_method": "predict_proba",
+  "best_params": {
+    "clf__C": 4.0,
+    "features__char__min_df": 2,
+    "features__char__ngram_range": [
+      2,
+      5
+    ],
+    "features__word__min_df": 1,
+    "features__word__ngram_range": [
+      1,
+      1
+    ]
+  },
+  "custom_pickle_dependencies": false
+}

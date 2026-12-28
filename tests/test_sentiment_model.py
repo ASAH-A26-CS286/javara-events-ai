@@ -25,7 +25,7 @@ HEADERS = {"X-API-Key": "test-internal-key"}
 
 def test_sentiment_artifacts_load_and_verify() -> None:
     service = load_sentiment_classifier(DEFAULT_SENTIMENT_MODEL_DIR)
-    assert service.model_used == "tfidf-logreg-sentiment-v1"
+    assert service.model_used == "tfidf-logreg-sentiment-v2"
     pred = service.predict("Workshopnya seru banget, pemateri komunikatif dan rapi.")
     assert pred.sentiment in {Sentiment.POSITIVE, Sentiment.NEGATIVE}
     assert 0.0 <= pred.confidence <= 1.0
@@ -44,7 +44,7 @@ def test_predict_sentiment_single_endpoint(client) -> None:
     body = resp.json()
     assert body["sentiment"] in {"positive", "negative"}
     assert 0.0 <= body["confidence"] <= 1.0
-    assert body["model_used"] == "tfidf-logreg-sentiment-v1"
+    assert body["model_used"] == "tfidf-logreg-sentiment-v2"
 
 
 def test_predict_sentiment_batch_preserves_order(client) -> None:
@@ -57,7 +57,7 @@ def test_predict_sentiment_batch_preserves_order(client) -> None:
     )
     assert resp.status_code == 200
     body = resp.json()
-    assert body["model_used"] == "tfidf-logreg-sentiment-v1"
+    assert body["model_used"] == "tfidf-logreg-sentiment-v2"
     assert [r["id"] for r in body["results"]] == ["fb-001", "fb-002"]
     for row in body["results"]:
         assert row["sentiment"] in {"positive", "negative"}
@@ -163,4 +163,40 @@ def test_checksum_mismatch_raises_load_error(tmp_path) -> None:
     (bundle / "labels.json").write_text('["positive", "negative"]', encoding="utf-8")
 
     with pytest.raises(SentimentModelLoadError):
+        load_sentiment_classifier(bundle)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Makanannya enak", Sentiment.POSITIVE),
+        ("Makanannya tidak enak", Sentiment.NEGATIVE),
+        ("Acaranya membosankan", Sentiment.NEGATIVE),
+        ("Acaranya tidak membosankan", Sentiment.POSITIVE),
+    ],
+)
+def test_negation_flips_the_label(text: str, expected: Sentiment) -> None:
+    service = load_sentiment_classifier(DEFAULT_SENTIMENT_MODEL_DIR)
+    assert service.predict(text).sentiment is expected
+
+
+def test_previous_bundle_still_loads_with_its_own_preprocessing() -> None:
+    # Rolling back is a SENTIMENT_MODEL_DIR change only, so v1 must keep giving
+    # the answers it gave when it was the default.
+    service = load_sentiment_classifier("models/sentiment/tfidf-logreg-sentiment-v1")
+    assert service.model_used == "tfidf-logreg-sentiment-v1"
+    assert service.preprocessing_version == "v1.0.0"
+    assert service.predict("tidak mengecewakan").confidence == pytest.approx(
+        0.7298, abs=1e-4
+    )
+
+
+def test_unknown_preprocessing_version_raises_load_error(tmp_path) -> None:
+    bundle = _copy_bundle(tmp_path)
+    meta = json.loads((bundle / "metadata.json").read_text(encoding="utf-8"))
+    meta["preprocessing_version"] = "sentiment-v9.9.9"
+    (bundle / "metadata.json").write_text(json.dumps(meta), encoding="utf-8")
+    _rewrite_checksums(bundle)
+
+    with pytest.raises(SentimentModelLoadError, match="sentiment-v9.9.9"):
         load_sentiment_classifier(bundle)

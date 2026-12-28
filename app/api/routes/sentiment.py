@@ -50,7 +50,7 @@ def _inference_failed(message: str) -> JSONResponse:
     summary="Classify the sentiment of a participant feedback",
     description=(
         "Labels one feedback text `positive` or `negative` using the trained "
-        "`tfidf-logreg-sentiment-v1` model. `event_id` is log-only. Returns "
+        "`tfidf-logreg-sentiment-v2` model. `event_id` is log-only. Returns "
         "`503 MODEL_NOT_READY` when the sentiment model failed to load at startup."
     ),
     response_model=PredictSentimentResponse,

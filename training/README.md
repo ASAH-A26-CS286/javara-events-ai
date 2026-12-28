@@ -5,14 +5,15 @@ Reproducible training for the two served model bundles:
 | Script | Bundle | Model |
 | --- | --- | --- |
 | `train_intent.py` | `models/intent/tfidf-logreg-v1` | TF-IDF unigram (sublinear) + LogisticRegression (C=1.0, newton-cg, balanced), threshold 0.3 |
-| `train_sentiment.py` | `models/sentiment/tfidf-logreg-sentiment-v1` | FeatureUnion TF-IDF word unigram + TF-IDF char_wb 3-5 gram (both min_df=2, sublinear) + LogisticRegression (C=0.5), threshold 0.5 |
+| `train_sentiment.py` | `models/sentiment/tfidf-logreg-sentiment-v2` | FeatureUnion TF-IDF word unigram (min_df=1) + TF-IDF char_wb 2-5 gram (min_df=2), both sublinear, + LogisticRegression (C=4.0), threshold 0.5 |
 
 Both scripts share `bundle.py`: dataset loading, StratifiedGroupKFold
 cross-validation by `cluster_id`, test evaluation, and bundle export
 (`model.joblib`, `labels.json`, `metadata.json`, `checksum.sha256`, the
 format the loaders in `app/ml/` verify). Texts are preprocessed with
-`app/nlp` `preprocess_text` (version v1.0.0) before fitting, same as
-serving, so the exported pipeline contains only scikit-learn objects.
+`app/nlp` before fitting (`preprocess_text` for intent,
+`preprocess_sentiment_text` for sentiment), same as serving, so the
+exported pipeline contains only scikit-learn objects.
 
 ## Data
 
@@ -23,8 +24,10 @@ Clone it next to this repo, or pass explicit paths:
 uv run python training/train_intent.py
 uv run python training/train_sentiment.py
 uv run python training/train_intent.py --train PATH --test PATH --out DIR
+uv run python training/train_sentiment.py --data-dir DIR --out DIR
 uv run python training/train_intent.py --compare
 uv run python training/train_sentiment.py --compare
+uv run python training/train_sentiment.py --tune
 ```
 
 `--compare` scores every candidate in the main README's model comparison
@@ -33,10 +36,12 @@ exports nothing:
 
 - Intent: most-frequent-class baseline, MultinomialNB, LinearSVC, and the
   served Logistic Regression, all on the same TF-IDF features.
-- Sentiment: most-frequent-class baseline, TF-IDF word (1,2) with Logistic
-  Regression and with MultinomialNB, TF-IDF word + char with MultinomialNB
-  (`alpha=1.0`, word `min_df=1`), and the served word + char Logistic
-  Regression.
+- Sentiment: most-frequent-class baseline, v1, each v2 change on its own
+  (negation marking, supplement data), v2 features with MultinomialNB, and
+  the served v2. CV is scored on the main train split only.
+
+`train_sentiment.py --tune` prints the cross-validation grid (about a
+minute). It never reads the test or challenge sets.
 
 ## Data provenance
 
@@ -72,9 +77,11 @@ Default dataset paths:
 - Intent: `../javara-events-data/data/intent/intent_train.csv` and
   `intent_test.csv` (columns `text`, `intent`, `cluster_id`; 450 train /
   150 test rows, cluster split).
-- Sentiment: `../javara-events-data/data/sentiment/feedback_train.csv` and
-  `feedback_test.csv` (columns `text`, `sentiment`, `cluster_id`; 320
-  train / 80 test rows, cluster split).
+- Sentiment: `../javara-events-data/data/sentiment/` (columns `text`,
+  `sentiment`, `cluster_id`): `feedback_train.csv` (320 rows) and
+  `feedback_train_supplement.csv` (540) for training,
+  `feedback_test.csv` (80) and `feedback_challenge.csv` (100) for
+  evaluation only.
 
 ## Output
 
@@ -92,8 +99,8 @@ On the current datasets:
   `train_intent.py` also prints the test confusion matrix and per-class
   precision/recall/F1, and records both in `metadata.json` under
   `metrics.confusion_matrix` and `metrics.per_class_test`.
-- Sentiment: CV macro F1 about 0.714, test accuracy 0.7250, test macro F1
-  about 0.7248.
+- Sentiment: CV macro F1 about 0.748, test macro F1 about 0.749,
+  challenge macro F1 about 0.788.
 
 Small differences can appear across scikit-learn patch versions or solver
 runs; a large drop means the dataset or preprocessing changed.
