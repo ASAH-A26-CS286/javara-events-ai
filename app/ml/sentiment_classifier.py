@@ -11,14 +11,14 @@ import numpy as np
 import sklearn
 
 from app.ml.bundle import major_minor, verify_checksums
-from app.nlp import PREPROCESSING_VERSION, preprocess_text
+from app.nlp import SENTIMENT_PREPROCESSORS
 from app.schemas.sentiment import (
     PredictSentimentResponse,
     Sentiment,
     SentimentBatchItemResult,
 )
 
-DEFAULT_SENTIMENT_MODEL_DIR = Path("models/sentiment/tfidf-logreg-sentiment-v1")
+DEFAULT_SENTIMENT_MODEL_DIR = Path("models/sentiment/tfidf-logreg-sentiment-v2")
 
 REQUIRED_ARTIFACT_FILES = (
     "model.joblib",
@@ -78,19 +78,22 @@ class SentimentClassifierService:
         self.model_name: str = str(metadata["model_name"])
         self.model_version: str = str(metadata["model_version"])
         # The intent bundle's model_version is already the full id
-        # ("tfidf-logreg-v1"); this bundle's is only "v1", so the id joins the
-        # two ("tfidf-logreg-sentiment-v1"). tests/test_sentiment_model.py
+        # ("tfidf-logreg-v1"); this bundle's is only "v2", so the id joins the
+        # two ("tfidf-logreg-sentiment-v2"). tests/test_sentiment_model.py
         # pins the result.
         self.model_used: str = f"{self.model_name}-{self.model_version}"
         self.threshold: float = float(metadata["threshold"])
         self.preprocessing_version: str = str(metadata["preprocessing_version"])
+        # The bundle decides, so an older bundle still gets the text form it
+        # was trained on.
+        self._preprocess = SENTIMENT_PREPROCESSORS[self.preprocessing_version]
         self.score_method: str = str(metadata["score_method"])
         self.label_order: list[str] = list(label_order)
 
     def predict(self, text: str) -> PredictSentimentResponse:
         """Preprocess feedback identically to training and run `predict_proba` inference."""
         try:
-            cleaned = preprocess_text(text)
+            cleaned = self._preprocess(text)
             raw_probs = np.asarray(self._model.predict_proba([cleaned])[0], dtype=float)
             best_idx = int(np.argmax(raw_probs))
             label = self.label_order[best_idx]
@@ -108,7 +111,7 @@ class SentimentClassifierService:
     ) -> list[SentimentBatchItemResult]:
         """Classify a batch of `(item_id, text)` pairs preserving request order."""
         try:
-            cleaned = [preprocess_text(text) for _, text in items]
+            cleaned = [self._preprocess(text) for _, text in items]
             probs_matrix = np.asarray(self._model.predict_proba(cleaned), dtype=float)
             results: list[SentimentBatchItemResult] = []
             for (item_id, _), raw_probs in zip(items, probs_matrix, strict=True):
@@ -179,10 +182,10 @@ def load_sentiment_classifier(
             f"Threshold must lie strictly within (0, 1), got {threshold}"
         )
 
-    if str(metadata["preprocessing_version"]) != PREPROCESSING_VERSION:
+    if str(metadata["preprocessing_version"]) not in SENTIMENT_PREPROCESSORS:
         raise SentimentModelLoadError(
-            f"preprocessing_version mismatch: artifact={metadata['preprocessing_version']!r}, "
-            f"runtime={PREPROCESSING_VERSION!r}"
+            f"Unknown preprocessing_version {metadata['preprocessing_version']!r}, "
+            f"supported: {sorted(SENTIMENT_PREPROCESSORS)}"
         )
 
     if major_minor(

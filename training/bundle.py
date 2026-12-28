@@ -23,7 +23,7 @@ import json
 import platform
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -44,11 +44,15 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from app.nlp import PREPROCESSING_VERSION, preprocess_series  # noqa: E402
+from app.nlp import PREPROCESSING_VERSION, preprocess_text  # noqa: E402
 
 
 def load_dataset(
-    path: Path, *, text_column: str, label_column: str
+    path: Path,
+    *,
+    text_column: str,
+    label_column: str,
+    preprocess: Callable[[str], str] = preprocess_text,
 ) -> tuple[list[str], list[str], list[str]]:
     """Read a labelled CSV, returning (preprocessed texts, labels, cluster ids)."""
     if not path.is_file():
@@ -70,7 +74,7 @@ def load_dataset(
             texts.append(row[text_column])
             labels.append(row[label_column])
             clusters.append(row["cluster_id"])
-    return preprocess_series(texts), labels, clusters
+    return [preprocess(text) for text in texts], labels, clusters
 
 
 def _git(cwd: Path, *args: str) -> str | None:
@@ -183,14 +187,23 @@ def cross_validate(
     clusters: list[str],
     *,
     n_splits: int = 5,
+    extra: tuple[list[str], list[str]] = ([], []),
 ) -> dict[str, float]:
-    """StratifiedGroupKFold CV by cluster_id; returns macro F1 mean/std and OOF scores."""
+    """StratifiedGroupKFold CV by cluster_id; returns macro F1 mean/std and OOF scores.
+
+    `extra` (texts, labels) joins the training side of every fold and is never
+    scored, so runs with and without added data are scored on the same rows.
+    """
+    extra_texts, extra_labels = extra
     splitter = StratifiedGroupKFold(n_splits=n_splits)
     fold_scores: list[float] = []
     oof_predictions: list[str] = [""] * len(labels)
     for train_idx, valid_idx in splitter.split(texts, labels, clusters):
         model = clone(pipeline)
-        model.fit([texts[i] for i in train_idx], [labels[i] for i in train_idx])
+        model.fit(
+            [texts[i] for i in train_idx] + extra_texts,
+            [labels[i] for i in train_idx] + extra_labels,
+        )
         predicted = model.predict([texts[i] for i in valid_idx])
         fold_scores.append(
             f1_score([labels[i] for i in valid_idx], predicted, average="macro")
@@ -292,6 +305,7 @@ def export_bundle(
     threshold: float,
     metrics: dict[str, Any],
     best_params: dict[str, Any],
+    preprocessing_version: str = PREPROCESSING_VERSION,
 ) -> Path:
     """Write model.joblib, labels.json, metadata.json, checksum.sha256 to out_dir."""
     if list(pipeline.classes_) != label_order:
@@ -316,7 +330,7 @@ def export_bundle(
         "label_order": label_order,
         "threshold": threshold,
         "metrics": metrics,
-        "preprocessing_version": PREPROCESSING_VERSION,
+        "preprocessing_version": preprocessing_version,
         "score_method": "predict_proba",
         "best_params": best_params,
         "custom_pickle_dependencies": False,
